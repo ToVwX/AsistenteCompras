@@ -26,6 +26,27 @@ function updateVoiceButton() {
   voiceButton.setAttribute("aria-label", voiceEnabled ? "Desactivar voz" : "Activar voz");
 }
 
+// Limpia el texto para que la voz no lea símbolos de Markdown ni emojis.
+function limpiarParaVoz(texto) {
+  return texto
+    // títulos tipo ### Título
+    .replace(/^\s*#{1,6}\s*/gm, "")
+    // viñetas al inicio de línea
+    .replace(/^\s*[*\-•∗＊✱]\s+/gm, "")
+    // listas numeradas 1. 2. 3.
+    .replace(/^\s*\d+\.\s+/gm, "")
+    // saltos de línea a pausa natural
+    .replace(/\n{2,}/g, ". ")
+    .replace(/\n/g, ", ")
+    // deja solo letras, números, espacios y puntuación normal
+    .replace(/[^\p{L}\p{N}\p{M}\s.,;:¿?¡!()%$\/'"-]/gu, "")
+    // evita pausas dobles
+    .replace(/\.\s*\./g, ".")
+    .replace(/:\s*\./g, ":")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function appendMessage(role, text) {
   const article = document.createElement("article");
   article.className = `message ${role === "user" ? "user-message" : "assistant-message"}`;
@@ -109,8 +130,12 @@ async function preferredSpanishVoice() {
 }
 
 async function speak(text, force = false) {
+  // Texto limpio: sin asteriscos, almohadillas, viñetas ni emojis.
+  const textoVoz = limpiarParaVoz(text);
+  console.log("TEXTO QUE SE LEE:", textoVoz);
+
   if (!voiceEnabled && !force) {
-    const duration = Math.min(7000, Math.max(1800, text.length * 22));
+    const duration = Math.min(7000, Math.max(1800, textoVoz.length * 22));
     setBotState("speaking");
     window.setTimeout(() => setBotState("idle"), duration);
     return;
@@ -124,7 +149,7 @@ async function speak(text, force = false) {
   window.speechSynthesis.cancel();
   const selectedVoice = await preferredSpanishVoice();
 
-  const utterance = new SpeechSynthesisUtterance(text);
+  const utterance = new SpeechSynthesisUtterance(textoVoz);
   // Fuerza el motor de voz a pronunciar con la configuración regional de México.
   utterance.lang = "es-MX";
   if (selectedVoice) {
