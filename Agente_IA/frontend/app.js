@@ -1,5 +1,8 @@
-import { renderAssistantExtras } from "./render.js";
-import { createAuth } from "./auth.js";
+import { renderAssistantExtras } from "./render.js?v=4";
+import { renderRichText } from "./format.js?v=4";
+import { VoicePlayer } from "./voice.js?v=4";
+import { EXAMPLES } from "./examples.js?v=4";
+import { createAuth } from "./auth.js?v=4";
 
 const config = window.COMPRATECH_CONFIG || {};
 const apiBase = (config.apiBaseUrl || "").replace(/\/$/, "");
@@ -14,6 +17,7 @@ const historyButton = document.querySelector("#historyButton");
 const accountButton = document.querySelector("#accountButton");
 const botStage = document.querySelector("#botStage");
 const botStatus = document.querySelector("#botStatus");
+const examplesList = document.querySelector("#examplesList");
 const historyDialog = document.querySelector("#historyDialog");
 const historyList = document.querySelector("#historyList");
 const historyUser = document.querySelector("#historyUser");
@@ -25,48 +29,105 @@ const loginPassword = document.querySelector("#loginPassword");
 const loginMessage = document.querySelector("#loginMessage");
 const loginClose = document.querySelector("#loginClose");
 
-const GREETING = "¡Hola! Puedo ayudarte a elegir audífonos, teclados, ratones, monitores, micrófonos y otros periféricos. ¿Qué estás buscando y cuál es tu presupuesto?";
+const GREETING = "¡Hola! Soy CompraTech. Te ayudo a elegir audífonos, teclados, ratones, monitores, micrófonos y otros periféricos.\nCuéntame qué buscas, para qué lo usarás y cuál es tu presupuesto.";
 
 let sessionId = localStorage.getItem("compratech-session") || crypto.randomUUID();
 let voiceEnabled = localStorage.getItem("compratech-voice") !== "off";
 let busy = false;
+let messageCounter = 0;
 let auth = { enabled: false, user: null, async getToken() { return null; } };
 
+const STATUS_LABELS = {
+  idle: "Listo para ayudarte",
+  thinking: "Analizando tu compra...",
+  speaking: "Hablando contigo...",
+  paused: "Lectura en pausa",
+};
+
 function setBotState(state) {
-  const labels = {
-    idle: "Listo para ayudarte",
-    thinking: "Analizando tu compra...",
-    speaking: "Hablando contigo...",
-  };
-  botStage.dataset.state = state;
-  botStatus.textContent = labels[state] || labels.idle;
+  botStage.dataset.state = state === "paused" ? "idle" : state;
+  botStatus.textContent = STATUS_LABELS[state] || STATUS_LABELS.idle;
+}
+
+// --- Voz -------------------------------------------------------------------
+
+const VOICE_LABELS = { idle: "Escuchar", playing: "Pausar", paused: "Continuar" };
+
+const player = new VoicePlayer((state, owner) => {
+  document.querySelectorAll(".voice-control").forEach((control) => {
+    setVoiceControl(control, control.dataset.owner === owner ? state : "idle");
+  });
+  if (!busy) setBotState(state === "playing" ? "speaking" : state);
+});
+
+function svgIcon(paths) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("icon");
+  svg.innerHTML = paths;
+  return svg;
+}
+
+function setVoiceControl(control, state) {
+  control.dataset.state = state;
+  const main = control.querySelector(".voice-main");
+  main.querySelector(".voice-label").textContent = VOICE_LABELS[state];
+  main.setAttribute("aria-label", `${VOICE_LABELS[state]} la respuesta en voz alta`);
+  control.querySelector(".voice-stop").hidden = state === "idle";
+}
+
+function createVoiceControl(text, owner) {
+  const control = document.createElement("div");
+  control.className = "voice-control";
+  control.dataset.owner = owner;
+
+  const main = document.createElement("button");
+  main.type = "button";
+  main.className = "voice-main";
+  main.append(
+    svgIcon('<path class="i-play" d="M8 5.5v13l10.5-6.5z"/><path class="i-pause" d="M8 5h3v14H8zM13 5h3v14h-3z"/>'),
+    Object.assign(document.createElement("span"), { className: "voice-label" }),
+  );
+  const bars = document.createElement("span");
+  bars.className = "voice-bars";
+  bars.setAttribute("aria-hidden", "true");
+  bars.innerHTML = "<i></i><i></i><i></i><i></i>";
+  main.append(bars);
+  main.addEventListener("click", () => {
+    if (!player.supported) {
+      botStatus.textContent = "La voz no está disponible en este navegador";
+      return;
+    }
+    player.toggle(text, owner);
+  });
+
+  const stop = document.createElement("button");
+  stop.type = "button";
+  stop.className = "voice-stop";
+  stop.setAttribute("aria-label", "Detener la lectura");
+  stop.title = "Detener";
+  stop.append(svgIcon('<rect x="7" y="7" width="10" height="10" rx="1.5"/>'));
+  stop.addEventListener("click", () => player.stop());
+
+  control.append(main, stop);
+  setVoiceControl(control, "idle");
+  return control;
 }
 
 function updateVoiceButton() {
   voiceButton.classList.toggle("active", voiceEnabled);
-  voiceButton.setAttribute("aria-label", voiceEnabled ? "Desactivar voz" : "Activar voz");
+  voiceButton.setAttribute("aria-label", voiceEnabled ? "Desactivar lectura automática" : "Activar lectura automática");
+  voiceButton.title = voiceEnabled
+    ? "Lectura automática activada: las respuestas nuevas se leen en voz alta"
+    : "Lectura automática desactivada: usa Escuchar en cada respuesta";
 }
 
-// Limpia el texto para que la voz no lea símbolos de Markdown ni emojis.
-function limpiarParaVoz(texto) {
-  return texto
-    // títulos tipo ### Título
-    .replace(/^\s*#{1,6}\s*/gm, "")
-    // viñetas al inicio de línea
-    .replace(/^\s*[*\-•∗＊✱]\s+/gm, "")
-    // listas numeradas 1. 2. 3.
-    .replace(/^\s*\d+\.\s+/gm, "")
-    // saltos de línea a pausa natural
-    .replace(/\n{2,}/g, ". ")
-    .replace(/\n/g, ", ")
-    // deja solo letras, números, espacios y puntuación normal
-    .replace(/[^\p{L}\p{N}\p{M}\s.,;:¿?¡!()%$\/'"-]/gu, "")
-    // evita pausas dobles
-    .replace(/\.\s*\./g, ".")
-    .replace(/:\s*\./g, ":")
-    .replace(/\s+/g, " ")
-    .trim();
+function autoSpeak(text, owner) {
+  if (voiceEnabled) player.play(text, owner);
 }
+
+// --- API -------------------------------------------------------------------
 
 async function apiFetch(path, options = {}) {
   const headers = { ...(options.headers || {}) };
@@ -84,9 +145,19 @@ async function apiFetch(path, options = {}) {
   return payload;
 }
 
-function appendMessage(role, text, payload = null) {
+// --- Mensajes --------------------------------------------------------------
+
+function scrollToBottom() {
+  window.requestAnimationFrame(() => {
+    messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
+  });
+}
+
+function appendMessage(role, text, payload = null, { example = false } = {}) {
+  const owner = `m${++messageCounter}`;
   const article = document.createElement("article");
   article.className = `message ${role === "user" ? "user-message" : "assistant-message"}`;
+  article.id = owner;
 
   const avatar = document.createElement("div");
   avatar.className = "avatar";
@@ -97,40 +168,88 @@ function appendMessage(role, text, payload = null) {
   const author = document.createElement("span");
   author.className = "message-author";
   author.textContent = role === "user" ? "Tú" : "CompraTech";
-  const paragraph = document.createElement("p");
-  paragraph.textContent = text;
+  if (example) {
+    const badge = document.createElement("span");
+    badge.className = "badge badge-sample";
+    badge.textContent = "Ejemplo";
+    author.append(badge);
+  }
+  bubble.append(author);
 
-  bubble.append(author, paragraph);
-  if (role !== "user") {
+  if (role === "user") {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    bubble.append(paragraph);
+  } else {
+    bubble.append(renderRichText(text));
     if (payload) {
-      const extras = renderAssistantExtras(payload);
-      bubble.append(...extras);
+      bubble.append(...renderAssistantExtras(payload));
       if (payload.recommendations?.length || payload.comparison) {
         article.classList.add("message-wide");
       }
     }
     const actions = document.createElement("div");
     actions.className = "message-actions";
-    const listenButton = document.createElement("button");
-    listenButton.type = "button";
-    listenButton.className = "speak-message";
-    listenButton.textContent = "◖)) Escuchar";
-    listenButton.setAttribute("aria-label", "Escuchar respuesta de CompraTech");
-    listenButton.addEventListener("click", () => {
-      voiceEnabled = true;
-      localStorage.setItem("compratech-voice", "on");
-      updateVoiceButton();
-      speak(text, true);
-    });
-    actions.append(listenButton);
+    actions.append(createVoiceControl(text, owner));
     bubble.append(actions);
   }
   article.append(avatar, bubble);
   messages.append(article);
-  window.requestAnimationFrame(() => {
-    messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
+  scrollToBottom();
+  return { article, owner };
+}
+
+function exampleChips() {
+  const wrap = document.createElement("div");
+  wrap.className = "welcome-examples";
+  const label = document.createElement("span");
+  label.className = "welcome-label";
+  label.textContent = "Mira cómo responde:";
+  wrap.append(label);
+  EXAMPLES.forEach((example) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "example-chip";
+    chip.textContent = example.titulo;
+    chip.addEventListener("click", () => showExample(example.id));
+    wrap.append(chip);
   });
-  return article;
+  return wrap;
+}
+
+function renderWelcome(text = GREETING) {
+  const { article } = appendMessage("assistant", text);
+  article.classList.add("welcome-message");
+  article.querySelector(".message-actions").before(exampleChips());
+}
+
+function showExample(id) {
+  const example = EXAMPLES.find((item) => item.id === id);
+  if (!example || busy) return;
+  appendMessage("user", example.pregunta);
+  const { owner } = appendMessage("assistant", example.respuesta, example.payload, { example: true });
+  autoSpeak(example.respuesta, owner);
+}
+
+function renderExamplesPanel() {
+  EXAMPLES.forEach((example, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "example-item";
+    const number = document.createElement("span");
+    number.className = "example-number";
+    number.textContent = String(index + 1).padStart(2, "0");
+    const copy = document.createElement("span");
+    copy.className = "example-copy";
+    const title = document.createElement("strong");
+    title.textContent = example.titulo;
+    const description = document.createElement("span");
+    description.textContent = example.descripcion;
+    copy.append(title, description);
+    button.append(number, copy);
+    button.addEventListener("click", () => showExample(example.id));
+    examplesList.append(button);
+  });
 }
 
 function showTyping() {
@@ -146,72 +265,6 @@ function removeTyping() {
   document.querySelector("#typingMessage")?.remove();
 }
 
-async function preferredSpanishVoice() {
-  if (!("speechSynthesis" in window)) return null;
-  let voices = window.speechSynthesis.getVoices();
-  if (!voices.length) {
-    await new Promise((resolve) => {
-      const timer = window.setTimeout(resolve, 900);
-      window.speechSynthesis.addEventListener("voiceschanged", () => {
-        window.clearTimeout(timer);
-        resolve();
-      }, { once: true });
-    });
-    voices = window.speechSynthesis.getVoices();
-  }
-  const normalizeLanguage = (voice) => voice.lang.toLowerCase().replace("_", "-");
-  const mexicanVoices = voices.filter((voice) => {
-    const name = voice.name.toLowerCase();
-    return normalizeLanguage(voice) === "es-mx"
-      || name.includes("mexico")
-      || name.includes("méxico");
-  });
-
-  return mexicanVoices.find((voice) => voice.name.toLowerCase().includes("dalia"))
-    || mexicanVoices.find((voice) => voice.name.toLowerCase().includes("jorge"))
-    || mexicanVoices[0]
-    || null;
-}
-
-async function speak(text, force = false) {
-  // Texto limpio: sin asteriscos, almohadillas, viñetas ni emojis.
-  const textoVoz = limpiarParaVoz(text);
-  console.log("TEXTO QUE SE LEE:", textoVoz);
-
-  if (!voiceEnabled && !force) {
-    const duration = Math.min(7000, Math.max(1800, textoVoz.length * 22));
-    setBotState("speaking");
-    window.setTimeout(() => setBotState("idle"), duration);
-    return;
-  }
-
-  if (!("speechSynthesis" in window)) {
-    botStatus.textContent = "La voz no está disponible en este navegador";
-    return;
-  }
-
-  window.speechSynthesis.cancel();
-  const selectedVoice = await preferredSpanishVoice();
-
-  const utterance = new SpeechSynthesisUtterance(textoVoz);
-  // Fuerza el motor de voz a pronunciar con la configuración regional de México.
-  utterance.lang = "es-MX";
-  if (selectedVoice) {
-    utterance.voice = selectedVoice;
-  }
-  utterance.rate = 0.98;
-  utterance.pitch = 1;
-  utterance.volume = 1;
-  utterance.onstart = () => setBotState("speaking");
-  utterance.onend = () => setBotState("idle");
-  utterance.onerror = () => {
-    setBotState("idle");
-    botStatus.textContent = "Pulsa Escuchar para reproducir la respuesta";
-  };
-  window.speechSynthesis.speak(utterance);
-  window.setTimeout(() => window.speechSynthesis.resume(), 200);
-}
-
 async function sendMessage(text) {
   if (busy || !text.trim()) return;
   if (config.authRequired && !auth.user) {
@@ -219,6 +272,7 @@ async function sendMessage(text) {
     return;
   }
   busy = true;
+  player.stop();
   sendButton.disabled = true;
   appendMessage("user", text.trim());
   input.value = "";
@@ -233,8 +287,10 @@ async function sendMessage(text) {
       body: JSON.stringify({ message: text.trim(), session_id: sessionId }),
     });
     removeTyping();
-    appendMessage("assistant", payload.response, payload);
-    speak(payload.response);
+    busy = false;
+    setBotState("idle");
+    const { owner } = appendMessage("assistant", payload.response, payload);
+    autoSpeak(payload.response, owner);
   } catch (error) {
     removeTyping();
     setBotState("idle");
@@ -256,12 +312,12 @@ function setSession(id) {
   localStorage.setItem("compratech-session", sessionId);
 }
 
-async function startNewConversation(greeting = "Empecemos de nuevo. ¿Qué periférico necesitas y cuál es tu presupuesto?") {
-  window.speechSynthesis?.cancel();
+async function startNewConversation(greeting = "Empecemos de nuevo.\n¿Qué periférico necesitas, para qué lo usarás y cuál es tu presupuesto?") {
+  player.stop();
   apiFetch(`/sessions/${encodeURIComponent(sessionId)}`, { method: "DELETE" }).catch(() => null);
   setSession(crypto.randomUUID());
   messages.innerHTML = "";
-  appendMessage("assistant", greeting);
+  renderWelcome(greeting);
   setBotState("idle");
 }
 
@@ -333,10 +389,10 @@ async function loadConversation(id, { quiet = false } = {}) {
   try {
     const stored = await apiFetch(`/conversations/${id}/messages`);
     if (quiet && !stored.length) return;
-    window.speechSynthesis?.cancel();
+    player.stop();
     setSession(id);
     messages.innerHTML = "";
-    if (!stored.length) appendMessage("assistant", GREETING);
+    if (!stored.length) renderWelcome();
     stored.forEach((item) => {
       appendMessage(item.role, item.content, item.role === "assistant" ? item.payload : null);
     });
@@ -421,7 +477,7 @@ async function initAuth() {
   auth.onChange(async (user) => {
     updateAccountUI();
     // Cada cuenta tiene su propio historial: al entrar o salir empezamos limpio.
-    await startNewConversation(user ? `Hola, ${user.email}. ¿Qué periférico buscas hoy?` : GREETING);
+    await startNewConversation(user ? `Hola, ${user.email}.\n¿Qué periférico buscas hoy?` : GREETING);
     if (!user && config.authRequired) openLogin();
   });
   if (auth.user) {
@@ -446,23 +502,18 @@ input.addEventListener("keydown", (event) => {
   }
 });
 
-document.querySelectorAll("[data-prompt]").forEach((button) => {
-  button.addEventListener("click", () => sendMessage(button.dataset.prompt));
-});
-
 voiceButton.addEventListener("click", () => {
   voiceEnabled = !voiceEnabled;
   localStorage.setItem("compratech-voice", voiceEnabled ? "on" : "off");
-  if (!voiceEnabled) {
-    window.speechSynthesis?.cancel();
-    setBotState("idle");
-  }
+  if (!voiceEnabled) player.stop();
   updateVoiceButton();
 });
 
 clearButton.addEventListener("click", () => startNewConversation());
 
 localStorage.setItem("compratech-session", sessionId);
+renderExamplesPanel();
+renderWelcome();
 updateVoiceButton();
 resizeInput();
 input.focus();

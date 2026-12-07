@@ -21,11 +21,16 @@ def test_frontend_is_served() -> None:
 def test_frontend_assets_are_served() -> None:
     styles = client.get("/static/styles.css")
     script = client.get("/static/app.js")
+    voice = client.get("/static/voice.js")
     assert styles.status_code == 200
     assert "overflow-y: auto" in styles.text
     assert script.status_code == 200
-    assert "preferredSpanishVoice" in script.text
     assert "Escuchar" in script.text
+    assert voice.status_code == 200
+    assert "preferredSpanishVoice" in voice.text
+    assert "pause()" in voice.text and "resume()" in voice.text
+    for module in ("format.js", "examples.js", "render.js", "auth.js"):
+        assert client.get(f"/static/{module}").status_code == 200
 
 
 def test_health() -> None:

@@ -108,7 +108,7 @@ la clase según ese valor.
 
 | Campo | Se ve como | Notas |
 |---|---|---|
-| `response` | Burbuja de texto + voz | La voz quita Markdown y emojis (`limpiarParaVoz` en `app.js`) |
+| `response` | Texto por secciones + voz | Ver "Formato del texto" abajo; la voz quita los símbolos (`limpiarParaVoz` en `voice.js`) |
 | `agents_used` | Chips morados unidos con → | Pónganlos en el orden real; es para la demo |
 | `tools_used` | Chips en monoespaciado | Usen el mismo nombre que la tool del MCP |
 | `recommendations` | Tarjetas | `nombre` y `motivo` obligatorios; lo demás opcional |
@@ -120,6 +120,22 @@ la clase según ese valor.
   `bocina` para que la etiqueta salga bien escrita.
 - **No pongan `es_ejemplo=True`** en datos reales; muestra la etiqueta "Ejemplo".
 - Si mandan `comparison` y `recommendations` a la vez, la tabla se dibuja primero.
+
+### Formato del texto de `response`
+
+La interfaz (`frontend/format.js`) convierte Markdown sencillo en bloques limpios y nunca muestra
+los símbolos. El prompt actual (`SYSTEM_PROMPT` en `app/agent.py`) ya le pide al LLM este formato;
+si escriben prompts nuevos para sus agentes, pidan lo mismo:
+
+- Una o dos frases de resumen al inicio, sin título.
+- Secciones con `### Título` (por ejemplo: Qué buscar, Opciones, Diferencias clave,
+  Mi recomendación, Antes de comprar). Un título que contenga "recomendación" sale resaltado en verde.
+- Viñetas con `- ` y pasos o preguntas con `1. `.
+- `**negritas**` solo para nombres de producto o datos clave.
+- Sin emojis (se quitan solos), tablas (se ven, pero mejor usar `comparison`) ni separadores.
+
+Para ver cómo queda cada tipo de respuesta, abran los ejemplos de la interfaz (panel izquierdo
+o botones del mensaje de bienvenida). Están en `frontend/examples.js` y no llaman al API.
 
 ### Cuidado con
 
@@ -207,8 +223,11 @@ Cada variable nueva va en **tres lugares**:
 
 ## 6. Cosas que se rompen fácil
 
-- **Caché del navegador:** si cambian `frontend/app.js`, suban el número en
-  `index.html` (`/static/app.js?v=3` → `?v=4`) o el navegador seguirá usando el anterior.
+- **Caché del navegador:** si cambian algo en `frontend/`, suban el número de versión
+  (`?v=4` → `?v=5`) en `index.html` y en los `import` de `app.js`, o el navegador seguirá usando
+  los archivos anteriores.
+- **Voz:** `frontend/voice.js` lee por frases. Así funciona la pausa y Chrome no corta las
+  respuestas largas. Al pausar se detiene la frase actual y al continuar se repite desde su inicio.
 - **Scripts `.sh` y finales de línea:** `docker/web/40-compratech-config.sh` debe tener finales
   LF (lo asegura `.gitattributes`). Con CRLF el contenedor web no arranca.
 - **`config.js` es público:** cualquiera puede leerlo en el navegador. Solo lleva la URL del API,
@@ -217,8 +236,6 @@ Cada variable nueva va en **tres lugares**:
   interfaz, actualicen `CORS_ORIGINS` del API (el script lo hace solo).
 - **Una instancia del API:** Cloud Run usa `--max-instances 1` porque la memoria corta vive en RAM.
   Si suben a más instancias, la memoria tiene que pasar a Supabase o Redis.
-- **Consola:** `app.js` imprime `TEXTO QUE SE LEE:` cada vez que habla el bot. Quítenlo antes
-  de la demo.
 - **Nunca suban `.env`.** Ya está en `.gitignore`; revisen `git status` antes de cada commit.
 
 ---
