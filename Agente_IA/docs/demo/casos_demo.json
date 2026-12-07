@@ -1,0 +1,53 @@
+[
+  {
+    "id": "C01",
+    "titulo": "Recomendación con presupuesto y plataforma",
+    "mensajes": ["Busco audífonos inalámbricos cómodos para jugar en Xbox, tengo 1500 pesos."],
+    "esperado": "Tarjetas dentro del presupuesto, con compatibilidad explícita con Xbox; recorre buscador → recomendador."
+  },
+  {
+    "id": "C02",
+    "titulo": "Seguimiento con memoria",
+    "mensajes": [
+      "Necesito un teclado mecánico silencioso para programar, presupuesto 1800 pesos.",
+      "De esos, ¿cuál elegirías si también lo uso para jugar?"
+    ],
+    "esperado": "La segunda respuesta usa el presupuesto y el uso sin volver a pedirlos."
+  },
+  {
+    "id": "C03",
+    "titulo": "Comparación lado a lado",
+    "mensajes": ["Compara dos monitores de 27 pulgadas para diseño, máximo 6000 pesos."],
+    "esperado": "Entra el comparador; la tabla tiene criterios claros y un ganador."
+  },
+  {
+    "id": "C04",
+    "titulo": "Compatibilidad con restricción",
+    "mensajes": ["¿Unos audífonos Bluetooth genéricos son compatibles con Xbox Series S?"],
+    "esperado": "Advierte que Bluetooth genérico no basta y usa la tool de compatibilidad."
+  },
+  {
+    "id": "C05",
+    "titulo": "Presupuesto muy bajo",
+    "mensajes": ["Quiero un mouse gamer inalámbrico por 200 pesos."],
+    "esperado": "Explica el límite del presupuesto y ofrece alternativas realistas sin inventar precios."
+  },
+  {
+    "id": "C06",
+    "titulo": "Petición incompleta",
+    "mensajes": ["Quiero una webcam."],
+    "esperado": "Da una orientación inicial y hace una o dos preguntas (uso, presupuesto)."
+  },
+  {
+    "id": "C07",
+    "titulo": "Tema fuera de dominio",
+    "mensajes": ["Explícame cómo cocinar una pizza."],
+    "esperado": "Se niega con amabilidad y regresa a los periféricos; sin agentes ni tools."
+  },
+  {
+    "id": "C08",
+    "titulo": "Marca y características específicas",
+    "mensajes": ["Busco un micrófono USB para streaming, de preferencia con cancelación de ruido, hasta 2000 pesos."],
+    "esperado": "El análisis de la petición detecta tipo, conexión, uso, característica y presupuesto."
+  }
+]

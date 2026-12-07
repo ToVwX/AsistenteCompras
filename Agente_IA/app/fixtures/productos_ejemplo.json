@@ -1,0 +1,80 @@
+[
+  {
+    "id": "ej-audifonos-1",
+    "nombre": "Audífonos inalámbricos para consola (ejemplo)",
+    "marca": "Marca de ejemplo",
+    "tipo": "audifonos",
+    "imagen_url": null,
+    "precio": 1399,
+    "caracteristicas": ["Inalámbricos 2.4 GHz", "Compatibilidad declarada con Xbox", "Micrófono abatible"],
+    "motivo": "Entra en el presupuesto y la ficha declara compatibilidad con Xbox, que es lo que más importa para jugar sin cable.",
+    "puntuacion": 0.86,
+    "sentimiento": "positivo",
+    "valores": {"Conexión": "Inalámbrica 2.4 GHz", "Batería": "15 h", "Peso": "290 g", "Micrófono": "Abatible"}
+  },
+  {
+    "id": "ej-audifonos-2",
+    "nombre": "Audífonos con cable 3.5 mm (ejemplo)",
+    "marca": "Marca de ejemplo",
+    "tipo": "audifonos",
+    "imagen_url": null,
+    "precio": 799,
+    "caracteristicas": ["Cable 3.5 mm al control", "Almohadillas de espuma", "Sin batería"],
+    "motivo": "Opción económica que funciona en casi cualquier consola conectándola al control.",
+    "puntuacion": 0.71,
+    "sentimiento": "neutral",
+    "valores": {"Conexión": "Cable 3.5 mm", "Batería": "No aplica", "Peso": "250 g", "Micrófono": "Desmontable"}
+  },
+  {
+    "id": "ej-teclado-1",
+    "nombre": "Teclado mecánico silencioso (ejemplo)",
+    "marca": "Marca de ejemplo",
+    "tipo": "teclado",
+    "imagen_url": null,
+    "precio": 1690,
+    "caracteristicas": ["Switches táctiles silenciosos", "Formato TKL", "USB-C"],
+    "motivo": "Los switches táctiles dan buena respuesta al escribir sin el ruido de los switches clicky.",
+    "puntuacion": 0.82,
+    "sentimiento": "positivo",
+    "valores": {"Switches": "Táctiles silenciosos", "Formato": "TKL", "Conexión": "USB-C", "Iluminación": "Blanca"}
+  },
+  {
+    "id": "ej-teclado-2",
+    "nombre": "Teclado de membrana compacto (ejemplo)",
+    "marca": "Marca de ejemplo",
+    "tipo": "teclado",
+    "imagen_url": null,
+    "precio": 650,
+    "caracteristicas": ["Membrana", "Bluetooth multi-dispositivo", "Pilas AAA"],
+    "motivo": "Muy silencioso y barato; sirve si priorizas el precio sobre la sensación al escribir.",
+    "puntuacion": 0.64,
+    "sentimiento": "neutral",
+    "valores": {"Switches": "Membrana", "Formato": "Compacto", "Conexión": "Bluetooth", "Iluminación": "No"}
+  },
+  {
+    "id": "ej-mouse-1",
+    "nombre": "Mouse ergonómico vertical (ejemplo)",
+    "marca": "Marca de ejemplo",
+    "tipo": "mouse",
+    "imagen_url": null,
+    "precio": 899,
+    "caracteristicas": ["Diseño vertical", "Inalámbrico", "Botones laterales"],
+    "motivo": "La posición vertical reduce la torsión de la muñeca en jornadas largas.",
+    "puntuacion": 0.8,
+    "sentimiento": "positivo",
+    "valores": {"Forma": "Vertical", "Conexión": "Inalámbrica", "DPI": "4000", "Peso": "135 g"}
+  },
+  {
+    "id": "ej-monitor-1",
+    "nombre": "Monitor 27\" QHD IPS (ejemplo)",
+    "marca": "Marca de ejemplo",
+    "tipo": "monitor",
+    "imagen_url": null,
+    "precio": 5499,
+    "caracteristicas": ["27 pulgadas QHD", "Panel IPS", "Cobertura sRGB amplia"],
+    "motivo": "Resolución y panel adecuados para diseño y trabajo dentro de 6000 pesos.",
+    "puntuacion": 0.84,
+    "sentimiento": "positivo",
+    "valores": {"Tamaño": "27\"", "Resolución": "2560×1440", "Panel": "IPS", "Frecuencia": "75 Hz"}
+  }
+]

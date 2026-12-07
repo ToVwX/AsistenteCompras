@@ -1,0 +1,9 @@
+# Archivos que no se suben a Cloud Build.
+.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+tmp/
+.claude/

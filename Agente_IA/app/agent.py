@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+import json
+from pathlib import Path
 import unicodedata
 
 from groq import APIConnectionError, AuthenticationError, RateLimitError
@@ -9,6 +11,7 @@ from langchain_groq import ChatGroq
 
 from app.config import Settings
 from app.memory import ConversationMemory
+from app.schemas import ComparisonProduct, ComparisonView, ProductCard
 from app.tools import TOOLS, TOOLS_BY_NAME, verificar_compatibilidad
 
 
@@ -205,10 +208,30 @@ FOLLOW_UP_TERMS = (
 )
 
 
+SAMPLE_PRODUCTS_PATH = Path(__file__).resolve().parent / "fixtures" / "productos_ejemplo.json"
+
+# Palabras de la peticion -> tipo de producto del archivo de ejemplo.
+SAMPLE_TYPES = {
+    "audifonos": ("audifono", "auricular", "headset", "diadema"),
+    "teclado": ("teclado",),
+    "mouse": ("mouse", "raton"),
+    "monitor": ("monitor", "pantalla"),
+}
+
+
 @dataclass
 class AgentResult:
+    """Salida comun de cualquier agente que se conecte a /chat.
+
+    El coordinador multiagente debe devolver este mismo objeto para que la
+    interfaz pinte tarjetas, comparacion y la traza de agentes/tools.
+    """
+
     response: str
-    tools_used: list[str]
+    tools_used: list[str] = field(default_factory=list)
+    agents_used: list[str] = field(default_factory=list)
+    recommendations: list[ProductCard] = field(default_factory=list)
+    comparison: ComparisonView | None = None
 
 
 class ShoppingAssistantAgent:
@@ -304,7 +327,11 @@ class ShoppingAssistantAgent:
             if not assistant.tool_calls:
                 text = str(assistant.content).strip() or "No pude generar una respuesta."
                 self.memory.add_many(session_id, new_messages)
-                return AgentResult(response=text, tools_used=tools_used)
+                return AgentResult(
+                    response=text,
+                    tools_used=tools_used,
+                    agents_used=["agente_conversacional"],
+                )
 
             for call in assistant.tool_calls:
                 tool_name = call["name"]
@@ -322,12 +349,27 @@ class ShoppingAssistantAgent:
 
         fallback = "No pude completar la consulta despues de varios intentos de herramientas."
         self.memory.add_many(session_id, new_messages + [AIMessage(content=fallback)])
-        return AgentResult(response=fallback, tools_used=tools_used)
+        return AgentResult(
+            response=fallback,
+            tools_used=tools_used,
+            agents_used=["agente_conversacional"],
+        )
 
     def _mock_chat(self, message: str, session_id: str) -> AgentResult:
         """Respuesta determinista para demos y pruebas sin usar una API externa."""
         lowered = message.lower()
         tools_used: list[str] = []
+
+        asks_compatibility = any(
+            word in lowered for word in ("compatible", "compatibilidad", "funciona con")
+        )
+        sample = None if asks_compatibility else self._mock_products(message)
+        if sample is not None:
+            self.memory.add_many(
+                session_id,
+                [HumanMessage(content=message), AIMessage(content=sample.response)],
+            )
+            return sample
 
         if any(word in lowered for word in ("compatible", "compatibilidad", "funciona con")):
             response = verificar_compatibilidad.invoke(
@@ -354,3 +396,71 @@ class ShoppingAssistantAgent:
             [HumanMessage(content=message), AIMessage(content=response)],
         )
         return AgentResult(response=response, tools_used=tools_used)
+
+    @classmethod
+    def _mock_products(cls, message: str) -> AgentResult | None:
+        """Tarjetas y comparacion con datos de ejemplo para probar la interfaz.
+
+        Los productos vienen de app/fixtures/productos_ejemplo.json y van marcados
+        con es_ejemplo=True: no son precios reales.
+        """
+        text = cls._normalize(message)
+        product_type = next(
+            (
+                name
+                for name, words in SAMPLE_TYPES.items()
+                if any(word in text for word in words)
+            ),
+            None,
+        )
+        if product_type is None:
+            return None
+
+        products = json.loads(SAMPLE_PRODUCTS_PATH.read_text(encoding="utf-8"))
+        matches = [item for item in products if item["tipo"] == product_type]
+        cards = [
+            ProductCard(**{k: v for k, v in item.items() if k != "valores"}, es_ejemplo=True)
+            for item in matches[:3]
+        ]
+
+        wants_comparison = "compar" in text or " vs" in text or "versus" in text
+        if wants_comparison and len(matches) >= 2:
+            pair = matches[:2]
+            criteria = list(pair[0]["valores"])
+            comparison = ComparisonView(
+                criterios=criteria,
+                productos=[
+                    ComparisonProduct(
+                        id=item["id"],
+                        nombre=item["nombre"],
+                        imagen_url=item["imagen_url"],
+                        precio=item["precio"],
+                        valores=item["valores"],
+                    )
+                    for item in pair
+                ],
+                ganador_id=pair[0]["id"],
+                resumen=(
+                    f"Para tu caso conviene {pair[0]['nombre']}: {pair[0]['motivo']}"
+                ),
+                es_ejemplo=True,
+            )
+            return AgentResult(
+                response=(
+                    "Modo de prueba: esta comparacion usa productos de ejemplo para "
+                    "mostrar la vista lado a lado."
+                ),
+                tools_used=["analizar_peticion", "buscar_productos", "comparar_productos"],
+                agents_used=["coordinador", "comparador"],
+                comparison=comparison,
+            )
+
+        return AgentResult(
+            response=(
+                "Modo de prueba: estas tarjetas usan productos de ejemplo para mostrar "
+                "como se veran las recomendaciones. Los precios no son reales."
+            ),
+            tools_used=["analizar_peticion", "buscar_productos", "filtrar_presupuesto"],
+            agents_used=["coordinador", "buscador", "recomendador"],
+            recommendations=cards,
+        )

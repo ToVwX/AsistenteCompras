@@ -1,0 +1,15 @@
+# Construye las imagenes del API y de la interfaz y las sube a Artifact Registry.
+# Lo usa deploy/desplegar_cloudrun.ps1; tambien se puede correr solo:
+#   gcloud builds submit . --config deploy/cloudbuild.yaml --substitutions _REGION=us-central1,_REPO=compratech,_TAG=v1
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "docker/api.Dockerfile", "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/api:${_TAG}", "."]
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "docker/web.Dockerfile", "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/web:${_TAG}", "."]
+images:
+  - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/api:${_TAG}"
+  - "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/web:${_TAG}"
+substitutions:
+  _REGION: us-central1
+  _REPO: compratech
+  _TAG: latest

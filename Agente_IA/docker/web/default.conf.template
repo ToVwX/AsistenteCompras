@@ -1,0 +1,27 @@
+server {
+    listen ${PORT};
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    gzip on;
+    gzip_types text/css application/javascript image/svg+xml;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    location = /config.js {
+        add_header Cache-Control "no-store" always;
+        try_files /config.js =404;
+    }
+
+    # index.html pide los recursos en /static/, igual que cuando lo sirve FastAPI.
+    location /static/ {
+        alias /usr/share/nginx/html/;
+        expires 1h;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

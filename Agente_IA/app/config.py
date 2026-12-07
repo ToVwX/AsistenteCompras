@@ -7,18 +7,36 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 
-load_dotenv()
+project_root = Path(__file__).resolve().parents[1]
+load_dotenv(project_root / ".env")
 
-# Compatibilidad con el agente anterior del mismo workspace. Solo se usa si la
-# clave no fue definida en el .env de este proyecto o en el entorno del sistema.
-legacy_env = Path(__file__).resolve().parents[2] / "Mi primer ia" / ".env"
-if not (os.getenv("GROQ_API_KEY") or os.getenv("API_KEY_GROQ")) and legacy_env.exists():
-    load_dotenv(legacy_env, override=False)
+# Compatibilidad con el agente anterior del mismo workspace. El proyecto puede
+# estar directamente en el workspace o dentro de una carpeta adicional.
+if not (os.getenv("GROQ_API_KEY") or os.getenv("API_KEY_GROQ")):
+    legacy_env = next(
+        (
+            parent / "Mi primer ia" / ".env"
+            for parent in project_root.parents
+            if (parent / "Mi primer ia" / ".env").exists()
+        ),
+        None,
+    )
+    if legacy_env is not None:
+        load_dotenv(legacy_env, override=False)
 
 
 def _default_provider() -> str:
     has_key = bool(os.getenv("GROQ_API_KEY") or os.getenv("API_KEY_GROQ"))
     return "groq" if has_key else "mock"
+
+
+def _env_list(name: str) -> tuple[str, ...]:
+    raw = os.getenv(name, "")
+    return tuple(item.strip().rstrip("/") for item in raw.split(",") if item.strip())
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in {"1", "true", "si", "yes"}
 
 
 @dataclass(frozen=True)
@@ -31,6 +49,20 @@ class Settings:
     max_output_tokens: int = int(os.getenv("GROQ_MAX_OUTPUT_TOKENS", "500"))
     max_history_messages: int = int(os.getenv("MAX_HISTORY_MESSAGES", "12"))
 
+    # Supabase Auth e historial. Solo se usa la clave publica (anon); nunca la service_role.
+    supabase_url: str | None = (os.getenv("SUPABASE_URL") or "").strip().rstrip("/") or None
+    supabase_anon_key: str | None = os.getenv("SUPABASE_ANON_KEY") or None
+    auth_required: bool = _env_bool("AUTH_REQUIRED")
+
+    # Origenes permitidos cuando la interfaz se sirve desde otro dominio (Cloud Run).
+    cors_origins: tuple[str, ...] = _env_list("CORS_ORIGINS")
+    # URL publica del API que usa la interfaz; vacio significa el mismo origen.
+    api_base_url: str = os.getenv("API_BASE_URL", "").strip().rstrip("/")
+
+    @property
+    def supabase_enabled(self) -> bool:
+        return bool(self.supabase_url and self.supabase_anon_key)
+
     def validate(self) -> None:
         if self.provider not in {"mock", "groq"}:
             raise ValueError("AGENT_PROVIDER debe ser 'mock' o 'groq'.")
@@ -42,6 +74,10 @@ class Settings:
             raise ValueError("Falta GROQ_API_KEY para usar AGENT_PROVIDER=groq.")
         if self.provider == "groq" and not self.groq_model:
             raise ValueError("Falta GROQ_MODEL para usar AGENT_PROVIDER=groq.")
+        if self.auth_required and not self.supabase_enabled:
+            raise ValueError(
+                "AUTH_REQUIRED=true necesita SUPABASE_URL y SUPABASE_ANON_KEY."
+            )
 
 
 settings = Settings()

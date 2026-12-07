@@ -1,0 +1,46 @@
+# Prueba local de los servicios:  docker compose up --build
+#   Interfaz: http://localhost:8080   API: http://localhost:8010/docs
+# Las claves se leen de .env (no se copian a las imagenes).
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "8080"
+      CORS_ORIGINS: http://localhost:8080
+      # Cuando exista el servidor MCP (Persona B), el API lo encontrara aqui:
+      MCP_SERVER_URL: http://mcp:8080/mcp
+    ports:
+      - "8010:8080"
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    environment:
+      API_BASE_URL: http://localhost:8010
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+      AUTH_REQUIRED: ${AUTH_REQUIRED:-false}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - api
+
+  # Servidor MCP de la Persona B. Se activa con:  docker compose --profile mcp up --build
+  # Espera una carpeta mcp_server/ con su propio Dockerfile que escuche en $PORT (8080).
+  mcp:
+    profiles: ["mcp"]
+    build:
+      context: ./mcp_server
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "8080"
+    ports:
+      - "8020:8080"
