@@ -1,15 +1,14 @@
 # Asistente inteligente de compras de perifericos
 
-Prototipo iniciado en el Entregable 1 y ampliado en la Entrega 3 con la interfaz de tarjetas,
-comparacion, Supabase Auth, historial y despliegue en contenedores. Incluye un agente
-conversacional con LangChain, memoria corta por sesion, una tool de compatibilidad y un
-microservicio FastAPI con interfaz web. Su finalidad es orientar al usuario para elegir perifericos
-de acuerdo con su categoria, presupuesto, uso, plataforma y preferencias. La interfaz incluye un
-bot animado, indicador de respuesta y lectura por voz desde el navegador.
+Asistente de compras de perifericos con un sistema multiagente en LangChain (Entregas 3 y 4):
+un coordinador que interpreta la peticion con PLN basado en reglas, decide la ruta con Bayes y
+planifica con busqueda en espacio de estados (BFS/DFS), y tres agentes especializados (buscador,
+recomendador y comparador) que consultan las tools del servidor MCP. Se expone con FastAPI y una
+interfaz web con tarjetas, comparacion, Supabase Auth, historial, bot animado y lectura por voz,
+desplegable en contenedores.
 
 El sistema no realiza compras, no procesa pagos y no consulta precios o existencias en tiempo
-real. Tampoco incluye RAG, base vectorial, Django ni arquitectura multiagente, porque corresponden
-a etapas posteriores.
+real. Los precios del catalogo de ejemplo son de referencia.
 
 > **¿Vas a integrar tu parte (agentes, MCP, catálogo)?** Empieza por
 > [docs/GUIA_EQUIPO.md](docs/GUIA_EQUIPO.md).
@@ -19,14 +18,29 @@ a etapas posteriores.
 ```text
 Agente_IA/
 |-- app/
-|   |-- agent.py            # Agente LangChain, AgentResult y modo mock con productos de ejemplo
+|   |-- agent.py            # Agente conversacional, AgentResult y modo mock
 |   |-- config.py           # Variables de entorno (LLM, Supabase, CORS)
 |   |-- main.py             # Microservicio FastAPI: /chat, historial y /config.js
 |   |-- memory.py           # Memoria temporal por session_id
 |   |-- schemas.py          # Contrato de /chat: tarjetas, comparacion, agentes y tools
 |   |-- supabase_client.py  # Supabase Auth e historial de conversaciones
 |   |-- tools.py            # Verificacion orientativa de compatibilidad
-|   `-- fixtures/productos_ejemplo.json
+|   |-- fixtures/productos_ejemplo.json
+|   |-- nlp/
+|   |   |-- extractor.py    # Requisitos con regex y listas
+|   |   `-- sentimiento.py  # Sentimiento de resenas con diccionario
+|   `-- multiagente/
+|       |-- coordinador.py    # Flujo, Bayes, planificacion y respuesta
+|       |-- buscador.py       # Agente buscador
+|       |-- recomendador.py   # Reglas de presupuesto y compatibilidad
+|       |-- comparador.py     # Agente comparador
+|       |-- agente_base.py    # Agente como RunnableLambda de LangChain
+|       |-- estado.py         # Estado compartido entre agentes
+|       |-- bayes.py          # Naive Bayes: comparar o buscar
+|       |-- planificador.py   # Espacio de estados, BFS y DFS
+|       |-- contratos.py      # Entrada/salida de las tools MCP (acuerdo A-B)
+|       |-- servidor_local.py # Tools locales mientras llega el servidor MCP
+|       `-- catalogo.json     # Catalogo de ejemplo
 |-- frontend/
 |   |-- index.html          # Interfaz del chat, inicio de sesion e historial
 |   |-- app.js              # Conexion con el API, voz e historial
@@ -41,12 +55,62 @@ Agente_IA/
 |   |-- entrega-3/contrato_chat.md   # Formato de /chat acordado con A y B
 |   `-- demo/                        # Casos de prueba y guion de la demo
 |-- scripts/probar_casos_demo.py
-|-- tests/test_api.py
+|-- tests/
+|   |-- test_api.py
+|   `-- test_multiagente.py
 |-- docker-compose.yml
 |-- cli.py
 |-- requirements.txt / requirements-dev.txt
 `-- .env.example
 ```
+
+## Sistema multiagente
+
+Flujo de una peticion en `POST /chat`:
+
+1. **PLN con reglas** (`app/nlp/extractor.py`): obtiene categoria, presupuesto, marcas, conexion,
+   plataforma, uso, caracteristicas deseadas y excluidas ("sin RGB") y modelos a comparar.
+2. **Bayes** (`bayes.py`): un Naive Bayes multinomial clasifica la peticion como `comparar` o
+   `buscar` y devuelve las probabilidades.
+3. **Planificacion** (`planificador.py`): el coordinador arma un problema de espacio de estados
+   (hechos + acciones con precondiciones y efectos). Si la peticion pide comparar, la meta es
+   `comparacion` y entra el comparador; si no, la meta es `recomendacion` y el plan pasa por
+   buscador y recomendador. El plan se obtiene con BFS (por defecto, plan mas corto) o DFS.
+4. **Ejecucion**: el coordinador llama a cada agente como funcion con un `EstadoCompartido`
+   (peticion, requisitos, productos, resenas, compatibilidad, resultados). Si una accion falla
+   se replanifica: modelos no encontrados -> busqueda por categoria; nada compatible con la
+   conexion pedida -> alternativas con otra conexion.
+5. **Respuesta**: con Groq, el LLM redacta usando solo los datos del estado; en modo mock se usa
+   una plantilla. Saludos y preguntas sin producto concreto pasan al agente conversacional.
+
+Planes que produce BFS:
+
+```text
+buscar:   buscador.buscar_productos -> coordinador.obtener_resenas
+          -> recomendador.verificar_compatibilidad -> recomendador.recomendar
+comparar: comparador.obtener_productos_nombrados -> coordinador.obtener_resenas
+          -> comparador.comparar
+```
+
+El recomendador aplica reglas duras (presupuesto con 15 % de tolerancia, compatibilidad con la
+plataforma y conexion, caracteristicas excluidas) y reglas de preferencia (caracteristicas, uso,
+marca, sentimiento de resenas y precio).
+
+### Contrato de tools del servidor MCP (Persona B)
+
+Definido en `app/multiagente/contratos.py`. Valores canonicos de categoria, conexion y
+plataforma documentados en ese archivo.
+
+| Tool | Entrada | Salida |
+| --- | --- | --- |
+| `buscar_productos` | `categoria`, `precio_min`, `precio_max`, `marcas[]`, `conexion[]`, `caracteristicas[]`, `limite` | `productos[]`, `total` |
+| `obtener_producto` | `consulta` (id o nombre del modelo) | `producto` o `null` |
+| `obtener_resenas` | `producto_id` | `producto_id`, `resenas[]` (`texto`, `calificacion` 1-5) |
+| `verificar_compatibilidad` | `producto_id`, `plataforma`, `conexion[]` | `producto_id`, `compatible`, `motivo` |
+
+Mientras el servidor MCP no este listo, `ServidorToolsLocal` implementa esas tools sobre
+`catalogo.json`. Para usar el servidor real basta con pasar al `Coordinador` un objeto con el
+metodo `invocar(nombre, argumentos) -> dict` que llame al servidor MCP.
 
 ## Instalacion en Windows PowerShell
 
@@ -126,6 +190,7 @@ GROQ_API_KEY=tu_clave
 GROQ_MODEL=qwen/qwen3.8-27b
 GROQ_MAX_OUTPUT_TOKENS=500
 MAX_HISTORY_MESSAGES=12
+PLANIFICADOR=bfs   # o dfs
 ```
 
 El limite de salida evita exceder la cuota por minuto del prototipo. Nunca publiques el archivo
@@ -144,9 +209,9 @@ de la API; las recomendaciones naturales se generan con `AGENT_PROVIDER=groq`.
 ## Alcance de las recomendaciones
 
 El agente puede orientar sobre audifonos, teclados, ratones, monitores, webcams, microfonos,
-controles, bocinas y accesorios. Las recomendaciones se basan en conocimiento general del LLM.
-Como esta entrega no incorpora catalogo ni RAG, el usuario debe confirmar precio, existencia,
-garantia, compatibilidad y especificaciones en la ficha oficial antes de comprar.
+controles, bocinas y accesorios. Las recomendaciones salen del catalogo que entregan las tools
+(por ahora el catalogo de ejemplo); el usuario debe confirmar precio, existencia, garantia,
+compatibilidad y especificaciones en la ficha oficial antes de comprar.
 
 El dominio esta restringido a perifericos. Si el usuario pregunta por cocina, noticias, tareas
 escolares, videojuegos u otro tema ajeno, el servicio no responde esa consulta y lo invita a

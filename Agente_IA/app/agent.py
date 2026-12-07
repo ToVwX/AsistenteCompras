@@ -244,6 +244,8 @@ class AgentResult:
     agents_used: list[str] = field(default_factory=list)
     recommendations: list[ProductCard] = field(default_factory=list)
     comparison: ComparisonView | None = None
+    plan: list[str] = field(default_factory=list)
+    intent: str | None = None
 
 
 class ShoppingAssistantAgent:

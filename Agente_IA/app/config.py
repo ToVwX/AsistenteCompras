@@ -48,6 +48,7 @@ class Settings:
     groq_model: str | None = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
     max_output_tokens: int = int(os.getenv("GROQ_MAX_OUTPUT_TOKENS", "500"))
     max_history_messages: int = int(os.getenv("MAX_HISTORY_MESSAGES", "12"))
+    planner_algorithm: str = os.getenv("PLANIFICADOR", "bfs").strip().lower()
 
     # Supabase Auth e historial. Solo se usa la clave publica (anon); nunca la service_role.
     supabase_url: str | None = (os.getenv("SUPABASE_URL") or "").strip().rstrip("/") or None
@@ -66,6 +67,8 @@ class Settings:
     def validate(self) -> None:
         if self.provider not in {"mock", "groq"}:
             raise ValueError("AGENT_PROVIDER debe ser 'mock' o 'groq'.")
+        if self.planner_algorithm not in {"bfs", "dfs"}:
+            raise ValueError("PLANIFICADOR debe ser 'bfs' o 'dfs'.")
         if self.max_history_messages < 2:
             raise ValueError("MAX_HISTORY_MESSAGES debe ser igual o mayor que 2.")
         if not 64 <= self.max_output_tokens <= 900:

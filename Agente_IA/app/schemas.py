@@ -57,6 +57,8 @@ class ChatResponse(BaseModel):
     agents_used: list[str] = Field(default_factory=list)
     recommendations: list[ProductCard] = Field(default_factory=list)
     comparison: ComparisonView | None = None
+    plan: list[str] = Field(default_factory=list)
+    intent: str | None = None
     provider: str
 
 

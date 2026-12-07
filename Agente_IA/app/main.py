@@ -9,9 +9,10 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from langchain_core.messages import AIMessage, HumanMessage
 
-from app.agent import AgentResult, ShoppingAssistantAgent
+from app.agent import AgentResult
 from app.config import settings
 from app.memory import ConversationMemory
+from app.multiagente.coordinador import Coordinador
 from app.schemas import (
     ChatRequest,
     ChatResponse,
@@ -27,13 +28,13 @@ logger = logging.getLogger(__name__)
 
 settings.validate()
 memory = ConversationMemory(max_messages=settings.max_history_messages)
-agent = ShoppingAssistantAgent(settings=settings, memory=memory)
+agent = Coordinador(settings=settings, memory=memory)
 supabase = SupabaseClient(settings) if settings.supabase_enabled else None
 frontend_dir = Path(__file__).resolve().parents[1] / "frontend"
 
 app = FastAPI(
     title="Asistente inteligente de compras de perifericos",
-    description="Agente de compras de perifericos con interfaz web, historial y Supabase Auth.",
+    description="Sistema multiagente de compras de perifericos con interfaz web, historial y Supabase Auth.",
     version="3.0.0",
 )
 if settings.cors_origins:
@@ -114,6 +115,8 @@ def response_payload(result: AgentResult) -> dict:
         "agents_used": result.agents_used,
         "recommendations": [card.model_dump() for card in result.recommendations],
         "comparison": result.comparison.model_dump() if result.comparison else None,
+        "plan": result.plan,
+        "intent": result.intent,
     }
 
 

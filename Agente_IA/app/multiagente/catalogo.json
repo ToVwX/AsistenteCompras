@@ -1,0 +1,372 @@
+[
+  {
+    "id": "aud-001", "nombre": "HyperX Cloud Stinger 2", "marca": "hyperx", "categoria": "audifonos", "precio": 899,
+    "conexion": ["cable", "3.5mm"], "plataformas": ["pc", "playstation", "xbox", "switch", "celular", "mac"],
+    "caracteristicas": ["microfono", "ligero", "comodo"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Muy comodos para sesiones largas y el sonido es bueno para el precio.", "calificacion": 5},
+      {"texto": "El microfono es claro, aunque el cable se siente un poco fragil.", "calificacion": 4},
+      {"texto": "Excelente relacion calidad precio, los recomiendo.", "calificacion": 5}
+    ]
+  },
+  {
+    "id": "aud-002", "nombre": "Logitech G435 Lightspeed", "marca": "logitech", "categoria": "audifonos", "precio": 1299,
+    "conexion": ["inalambrico", "bluetooth"], "plataformas": ["pc", "playstation", "celular", "switch", "mac"],
+    "caracteristicas": ["microfono", "ligero"], "usos": ["gaming", "musica"],
+    "resenas": [
+      {"texto": "Super ligeros y la bateria dura bastante, me encantan.", "calificacion": 5},
+      {"texto": "El microfono es malo, mis amigos me escuchan lejos.", "calificacion": 3},
+      {"texto": "Buen sonido y comodos, aunque no tienen cancelacion de ruido.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "aud-003", "nombre": "Xbox Wireless Headset", "marca": "microsoft", "categoria": "audifonos", "precio": 1999,
+    "conexion": ["inalambrico", "bluetooth"], "plataformas": ["xbox", "pc", "celular"],
+    "caracteristicas": ["microfono", "comodo", "bateria_larga"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Se conectan directo a la Xbox sin dongle, excelente experiencia.", "calificacion": 5},
+      {"texto": "Muy comodos y el sonido espacial es increible.", "calificacion": 5},
+      {"texto": "La diadema aprieta un poco despues de horas.", "calificacion": 3}
+    ]
+  },
+  {
+    "id": "aud-004", "nombre": "Razer Kaira X para Xbox", "marca": "razer", "categoria": "audifonos", "precio": 899,
+    "conexion": ["cable", "3.5mm"], "plataformas": ["xbox", "pc", "playstation", "switch", "celular"],
+    "caracteristicas": ["microfono", "ligero"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Buenos audifonos con cable, el sonido es claro.", "calificacion": 4},
+      {"texto": "Se sienten de plastico barato y el acolchado es incomodo.", "calificacion": 2},
+      {"texto": "Cumplen para jugar en Xbox, nada espectacular.", "calificacion": 3}
+    ]
+  },
+  {
+    "id": "aud-005", "nombre": "Sony WH-CH720N", "marca": "sony", "categoria": "audifonos", "precio": 1899,
+    "conexion": ["bluetooth", "cable", "3.5mm"], "plataformas": ["celular", "pc", "mac"],
+    "caracteristicas": ["cancelacion_ruido", "ligero", "bateria_larga"], "usos": ["musica", "estudio", "oficina"],
+    "resenas": [
+      {"texto": "La cancelacion de ruido es muy buena para su precio.", "calificacion": 5},
+      {"texto": "Ligeros, comodos y la bateria dura muchisimo.", "calificacion": 5},
+      {"texto": "Para juegos tienen latencia por Bluetooth, no los recomiendo para eso.", "calificacion": 3}
+    ]
+  },
+  {
+    "id": "aud-006", "nombre": "JBL Tune 520BT", "marca": "jbl", "categoria": "audifonos", "precio": 799,
+    "conexion": ["bluetooth"], "plataformas": ["celular", "pc", "mac"],
+    "caracteristicas": ["microfono", "ligero", "bateria_larga"], "usos": ["musica", "oficina"],
+    "resenas": [
+      {"texto": "Buen bajo y bateria larga, perfectos para el dia a dia.", "calificacion": 4},
+      {"texto": "Se desconectan a veces del celular, un poco molesto.", "calificacion": 3},
+      {"texto": "Baratos y cumplen, buena opcion.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "aud-007", "nombre": "SteelSeries Arctis Nova 4X", "marca": "steelseries", "categoria": "audifonos", "precio": 2499,
+    "conexion": ["inalambrico", "usb"], "plataformas": ["xbox", "playstation", "pc", "switch"],
+    "caracteristicas": ["microfono", "comodo", "bateria_larga"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Excelente sonido y el microfono es nitido, muy recomendables.", "calificacion": 5},
+      {"texto": "Comodos y la bateria dura dias.", "calificacion": 5},
+      {"texto": "Caros, pero valen la pena.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "tec-001", "nombre": "Redragon Kumara K552", "marca": "redragon", "categoria": "teclado", "precio": 649,
+    "conexion": ["cable", "usb"], "plataformas": ["pc", "mac"],
+    "caracteristicas": ["mecanico", "rgb", "compacto"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Muy buen teclado mecanico de entrada, solido y barato.", "calificacion": 5},
+      {"texto": "Es ruidoso, no es para oficina compartida.", "calificacion": 3},
+      {"texto": "El software es malo, pero el teclado cumple.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "tec-002", "nombre": "Logitech MX Keys S", "marca": "logitech", "categoria": "teclado", "precio": 2199,
+    "conexion": ["inalambrico", "bluetooth"], "plataformas": ["pc", "mac"],
+    "caracteristicas": ["silencioso", "ergonomico", "bateria_larga"], "usos": ["oficina", "programacion"],
+    "resenas": [
+      {"texto": "Excelente para programar, las teclas son comodas y silenciosas.", "calificacion": 5},
+      {"texto": "Cambiar entre tres equipos es genial.", "calificacion": 5},
+      {"texto": "Caro, pero de muy buena calidad.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "tec-003", "nombre": "Keychron K2", "marca": "keychron", "categoria": "teclado", "precio": 1899,
+    "conexion": ["bluetooth", "cable", "usb"], "plataformas": ["pc", "mac"],
+    "caracteristicas": ["mecanico", "compacto", "bateria_larga"], "usos": ["programacion", "oficina"],
+    "resenas": [
+      {"texto": "Perfecto para programar en Mac y Windows, se siente solido.", "calificacion": 5},
+      {"texto": "Es alto y sin reposamunecas resulta incomodo.", "calificacion": 3},
+      {"texto": "Muy buena calidad y bateria larga.", "calificacion": 5}
+    ]
+  },
+  {
+    "id": "tec-004", "nombre": "HyperX Alloy Origins Core", "marca": "hyperx", "categoria": "teclado", "precio": 1499,
+    "conexion": ["cable", "usb"], "plataformas": ["pc", "playstation", "xbox"],
+    "caracteristicas": ["mecanico", "rgb", "compacto"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Cuerpo de aluminio muy solido y switches rapidos.", "calificacion": 5},
+      {"texto": "Excelente teclado gamer, lo recomiendo.", "calificacion": 5},
+      {"texto": "El cable no es desmontable en algunos lotes, un problema.", "calificacion": 3}
+    ]
+  },
+  {
+    "id": "tec-005", "nombre": "Logitech K380", "marca": "logitech", "categoria": "teclado", "precio": 599,
+    "conexion": ["bluetooth"], "plataformas": ["pc", "mac", "celular"],
+    "caracteristicas": ["silencioso", "compacto", "ligero"], "usos": ["oficina", "estudio"],
+    "resenas": [
+      {"texto": "Silencioso, ligero y facil de llevar.", "calificacion": 5},
+      {"texto": "Las teclas redondas son incomodas al principio.", "calificacion": 3},
+      {"texto": "Buena opcion para tablet y laptop.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "tec-006", "nombre": "Razer BlackWidow V4 X", "marca": "razer", "categoria": "teclado", "precio": 2499,
+    "conexion": ["cable", "usb"], "plataformas": ["pc"],
+    "caracteristicas": ["mecanico", "rgb", "programable"], "usos": ["gaming", "streaming"],
+    "resenas": [
+      {"texto": "Las teclas macro son muy utiles para streaming.", "calificacion": 5},
+      {"texto": "El software consume muchos recursos, molesto.", "calificacion": 3},
+      {"texto": "RGB increible y switches precisos.", "calificacion": 5}
+    ]
+  },
+  {
+    "id": "mou-001", "nombre": "Logitech G203 Lightsync", "marca": "logitech", "categoria": "mouse", "precio": 449,
+    "conexion": ["cable", "usb"], "plataformas": ["pc", "mac"],
+    "caracteristicas": ["rgb", "ligero", "programable"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Excelente mouse barato, preciso y ligero.", "calificacion": 5},
+      {"texto": "Los clics fallan despues de un año.", "calificacion": 2},
+      {"texto": "Buena opcion para empezar.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "mou-002", "nombre": "Logitech G305 Lightspeed", "marca": "logitech", "categoria": "mouse", "precio": 699,
+    "conexion": ["inalambrico", "usb"], "plataformas": ["pc", "mac"],
+    "caracteristicas": ["ligero", "programable", "bateria_larga"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Inalambrico sin latencia, perfecto para FPS.", "calificacion": 5},
+      {"texto": "La bateria AA dura meses, genial.", "calificacion": 5},
+      {"texto": "Es algo pequeño para manos grandes.", "calificacion": 3}
+    ]
+  },
+  {
+    "id": "mou-003", "nombre": "Razer DeathAdder Essential", "marca": "razer", "categoria": "mouse", "precio": 499,
+    "conexion": ["cable", "usb"], "plataformas": ["pc"],
+    "caracteristicas": ["ergonomico"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Forma ergonomica muy comoda.", "calificacion": 5},
+      {"texto": "El cable es rigido y molesto.", "calificacion": 3},
+      {"texto": "Buen sensor, cumple bien.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "mou-004", "nombre": "Logitech MX Master 3S", "marca": "logitech", "categoria": "mouse", "precio": 1999,
+    "conexion": ["inalambrico", "bluetooth"], "plataformas": ["pc", "mac"],
+    "caracteristicas": ["ergonomico", "silencioso", "programable", "bateria_larga"], "usos": ["oficina", "diseno", "programacion"],
+    "resenas": [
+      {"texto": "El mejor mouse para trabajar, comodo y preciso.", "calificacion": 5},
+      {"texto": "La rueda magnetica es increible.", "calificacion": 5},
+      {"texto": "Caro y pesado para juegos.", "calificacion": 3}
+    ]
+  },
+  {
+    "id": "mou-005", "nombre": "Logitech G502 Hero", "marca": "logitech", "categoria": "mouse", "precio": 899,
+    "conexion": ["cable", "usb"], "plataformas": ["pc", "mac"],
+    "caracteristicas": ["rgb", "programable"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Muchos botones programables, excelente para MMO.", "calificacion": 5},
+      {"texto": "Es pesado aun sin las pesas.", "calificacion": 3},
+      {"texto": "Sensor muy preciso y duradero.", "calificacion": 5}
+    ]
+  },
+  {
+    "id": "mou-006", "nombre": "Logitech M240 Silent", "marca": "logitech", "categoria": "mouse", "precio": 349,
+    "conexion": ["bluetooth"], "plataformas": ["pc", "mac", "celular"],
+    "caracteristicas": ["silencioso", "ligero"], "usos": ["oficina", "estudio"],
+    "resenas": [
+      {"texto": "Realmente silencioso, ideal para la biblioteca.", "calificacion": 5},
+      {"texto": "Se desconecta a veces del Bluetooth.", "calificacion": 3},
+      {"texto": "Barato y comodo.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "mon-001", "nombre": "Samsung Odyssey G3 24", "marca": "samsung", "categoria": "monitor", "precio": 3299,
+    "conexion": ["cable"], "plataformas": ["pc", "playstation", "xbox"],
+    "caracteristicas": ["alta_tasa_refresco", "1080p"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "165 Hz muy fluidos, excelente para competitivo.", "calificacion": 5},
+      {"texto": "Los colores son algo pobres de fabrica.", "calificacion": 3},
+      {"texto": "Buena base ajustable.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "mon-002", "nombre": "LG 27UP650 4K", "marca": "lg", "categoria": "monitor", "precio": 6499,
+    "conexion": ["cable", "usb"], "plataformas": ["pc", "mac", "playstation", "xbox"],
+    "caracteristicas": ["4k"], "usos": ["diseno", "oficina", "programacion"],
+    "resenas": [
+      {"texto": "Texto nitido y colores precisos, perfecto para diseño.", "calificacion": 5},
+      {"texto": "Solo 60 Hz, no es para juegos rapidos.", "calificacion": 3},
+      {"texto": "Excelente calidad de imagen.", "calificacion": 5}
+    ]
+  },
+  {
+    "id": "mon-003", "nombre": "ASUS TUF Gaming VG249Q1A", "marca": "asus", "categoria": "monitor", "precio": 2999,
+    "conexion": ["cable"], "plataformas": ["pc", "playstation", "xbox", "switch"],
+    "caracteristicas": ["alta_tasa_refresco", "1080p"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Panel IPS con buenos colores y 165 Hz.", "calificacion": 5},
+      {"texto": "La base es pobre y se tambalea.", "calificacion": 3},
+      {"texto": "Muy buena opcion calidad precio.", "calificacion": 5}
+    ]
+  },
+  {
+    "id": "mon-004", "nombre": "Dell S2722DC QHD", "marca": "dell", "categoria": "monitor", "precio": 4999,
+    "conexion": ["cable", "usb"], "plataformas": ["pc", "mac"],
+    "caracteristicas": ["1440p"], "usos": ["oficina", "programacion"],
+    "resenas": [
+      {"texto": "El USB-C con carga es comodisimo para la laptop.", "calificacion": 5},
+      {"texto": "Buena resolucion para programar con varias ventanas.", "calificacion": 5},
+      {"texto": "Las bocinas integradas son malas.", "calificacion": 3}
+    ]
+  },
+  {
+    "id": "mon-005", "nombre": "Acer Nitro XV272U", "marca": "acer", "categoria": "monitor", "precio": 4599,
+    "conexion": ["cable"], "plataformas": ["pc", "playstation", "xbox"],
+    "caracteristicas": ["alta_tasa_refresco", "1440p"], "usos": ["gaming", "diseno"],
+    "resenas": [
+      {"texto": "1440p a 170 Hz, increible para jugar.", "calificacion": 5},
+      {"texto": "Tiene algo de fuga de luz en las esquinas.", "calificacion": 3},
+      {"texto": "Buenos colores y muy fluido.", "calificacion": 5}
+    ]
+  },
+  {
+    "id": "web-001", "nombre": "Logitech C920", "marca": "logitech", "categoria": "webcam", "precio": 1199,
+    "conexion": ["cable", "usb"], "plataformas": ["pc", "mac"],
+    "caracteristicas": ["1080p", "microfono"], "usos": ["videollamadas", "streaming", "estudio"],
+    "resenas": [
+      {"texto": "Imagen clara y el microfono estereo es bueno.", "calificacion": 5},
+      {"texto": "Con poca luz la imagen es mala.", "calificacion": 3},
+      {"texto": "Un clasico confiable.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "web-002", "nombre": "Logitech Brio 100", "marca": "logitech", "categoria": "webcam", "precio": 699,
+    "conexion": ["cable", "usb"], "plataformas": ["pc", "mac"],
+    "caracteristicas": ["1080p", "microfono"], "usos": ["videollamadas", "estudio", "oficina"],
+    "resenas": [
+      {"texto": "Barata y cumple bien para clases.", "calificacion": 4},
+      {"texto": "El microfono es pobre.", "calificacion": 3},
+      {"texto": "Facil de instalar, funciona bien.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "web-003", "nombre": "Razer Kiyo", "marca": "razer", "categoria": "webcam", "precio": 1499,
+    "conexion": ["usb"], "plataformas": ["pc", "mac"],
+    "caracteristicas": ["1080p", "iluminacion"], "usos": ["streaming"],
+    "resenas": [
+      {"texto": "El aro de luz es muy util para streaming.", "calificacion": 5},
+      {"texto": "El enfoque automatico falla a veces.", "calificacion": 3},
+      {"texto": "Buena imagen en cuartos oscuros.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "mic-001", "nombre": "HyperX SoloCast", "marca": "hyperx", "categoria": "microfono", "precio": 899,
+    "conexion": ["usb"], "plataformas": ["pc", "mac", "playstation"],
+    "caracteristicas": [], "usos": ["streaming", "videollamadas", "gaming"],
+    "resenas": [
+      {"texto": "Sonido claro y facil de usar, plug and play.", "calificacion": 5},
+      {"texto": "Capta mucho ruido del teclado.", "calificacion": 3},
+      {"texto": "Excelente para empezar en streaming.", "calificacion": 5}
+    ]
+  },
+  {
+    "id": "mic-002", "nombre": "Fifine K669B", "marca": "fifine", "categoria": "microfono", "precio": 549,
+    "conexion": ["usb"], "plataformas": ["pc", "mac"],
+    "caracteristicas": [], "usos": ["streaming", "videollamadas", "estudio"],
+    "resenas": [
+      {"texto": "Muy barato y suena bien.", "calificacion": 4},
+      {"texto": "Se siente solido, cuerpo de metal.", "calificacion": 4},
+      {"texto": "Capta eco y ruido del cuarto.", "calificacion": 3}
+    ]
+  },
+  {
+    "id": "mic-003", "nombre": "Shure MV7+", "marca": "shure", "categoria": "microfono", "precio": 5999,
+    "conexion": ["usb", "cable"], "plataformas": ["pc", "mac"],
+    "caracteristicas": ["cancelacion_ruido"], "usos": ["streaming"],
+    "resenas": [
+      {"texto": "Calidad profesional, la voz suena increible.", "calificacion": 5},
+      {"texto": "Caro, pero vale la pena para podcast.", "calificacion": 5},
+      {"texto": "El software es confuso.", "calificacion": 3}
+    ]
+  },
+  {
+    "id": "con-001", "nombre": "Xbox Wireless Controller", "marca": "microsoft", "categoria": "control", "precio": 1299,
+    "conexion": ["inalambrico", "bluetooth", "usb"], "plataformas": ["xbox", "pc", "celular"],
+    "caracteristicas": [], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Comodo y funciona perfecto en PC.", "calificacion": 5},
+      {"texto": "Usa pilas AA, un poco molesto.", "calificacion": 3},
+      {"texto": "Muy buena calidad de construccion.", "calificacion": 5}
+    ]
+  },
+  {
+    "id": "con-002", "nombre": "Sony DualSense", "marca": "sony", "categoria": "control", "precio": 1499,
+    "conexion": ["bluetooth", "usb"], "plataformas": ["playstation", "pc", "celular"],
+    "caracteristicas": [], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Los gatillos adaptativos son increibles.", "calificacion": 5},
+      {"texto": "La bateria dura poco.", "calificacion": 3},
+      {"texto": "Tiene drift despues de unos meses, decepcionante.", "calificacion": 2}
+    ]
+  },
+  {
+    "id": "con-003", "nombre": "8BitDo Ultimate C", "marca": "8bitdo", "categoria": "control", "precio": 599,
+    "conexion": ["inalambrico", "usb"], "plataformas": ["pc", "switch", "celular"],
+    "caracteristicas": ["ligero"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Barato y comodo, excelente para PC.", "calificacion": 5},
+      {"texto": "Ligero y con buena respuesta.", "calificacion": 4},
+      {"texto": "Los botones se sienten algo baratos.", "calificacion": 3}
+    ]
+  },
+  {
+    "id": "con-004", "nombre": "Nintendo Switch Pro Controller", "marca": "nintendo", "categoria": "control", "precio": 1399,
+    "conexion": ["bluetooth", "usb"], "plataformas": ["switch", "pc"],
+    "caracteristicas": ["bateria_larga"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "La bateria dura muchisimo, excelente.", "calificacion": 5},
+      {"texto": "Muy comodo para sesiones largas.", "calificacion": 5},
+      {"texto": "Caro para lo que ofrece.", "calificacion": 3}
+    ]
+  },
+  {
+    "id": "boc-001", "nombre": "Logitech Z313", "marca": "logitech", "categoria": "bocinas", "precio": 899,
+    "conexion": ["cable", "3.5mm"], "plataformas": ["pc", "mac"],
+    "caracteristicas": [], "usos": ["musica", "oficina"],
+    "resenas": [
+      {"texto": "Buen sonido con subwoofer para el precio.", "calificacion": 4},
+      {"texto": "El control de volumen fallo al año.", "calificacion": 2},
+      {"texto": "Cumplen para el escritorio.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "boc-002", "nombre": "JBL Flip 6", "marca": "jbl", "categoria": "bocinas", "precio": 2499,
+    "conexion": ["bluetooth"], "plataformas": ["celular", "pc", "mac"],
+    "caracteristicas": ["bateria_larga"], "usos": ["musica"],
+    "resenas": [
+      {"texto": "Suena increible y es resistente al agua.", "calificacion": 5},
+      {"texto": "Bateria larga, perfecta para salir.", "calificacion": 5},
+      {"texto": "Cara, pero muy buena.", "calificacion": 4}
+    ]
+  },
+  {
+    "id": "boc-003", "nombre": "Redragon GS520 Anvil", "marca": "redragon", "categoria": "bocinas", "precio": 699,
+    "conexion": ["usb", "3.5mm", "cable"], "plataformas": ["pc"],
+    "caracteristicas": ["rgb"], "usos": ["gaming"],
+    "resenas": [
+      {"texto": "Bonito RGB y sonido aceptable.", "calificacion": 4},
+      {"texto": "Les falta bajo, sonido pobre.", "calificacion": 3},
+      {"texto": "Baratas y cumplen.", "calificacion": 4}
+    ]
+  }
+]

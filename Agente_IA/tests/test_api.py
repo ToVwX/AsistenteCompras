@@ -53,6 +53,9 @@ def test_chat_returns_mock_response() -> None:
     assert payload["session_id"] == "test"
     assert payload["provider"] == "mock"
     assert payload["response"]
+    assert payload["intent"] == "buscar"
+    assert payload["agents_used"] == ["coordinador", "buscador", "recomendador"]
+    assert payload["plan"][-1] == "recomendador.recomendar"
 
 
 def test_chat_rejects_blank_message() -> None:
