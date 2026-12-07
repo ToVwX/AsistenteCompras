@@ -10,6 +10,12 @@ case "$(printf '%s' "${AUTH_REQUIRED:-false}" | tr 'A-Z' 'a-z')" in
   *) auth_required=false ;;
 esac
 
+# true = el API tiene clave de ElevenLabs y la interfaz pide el audio a /tts.
+case "$(printf '%s' "${TTS_ENABLED:-false}" | tr 'A-Z' 'a-z')" in
+  true|1|si|yes) tts_enabled=true ;;
+  *) tts_enabled=false ;;
+esac
+
 cat > /usr/share/nginx/html/config.js <<CONFIG
-window.COMPRATECH_CONFIG = {"apiBaseUrl": "$(escape "${API_BASE_URL:-}")", "supabaseUrl": "$(escape "${SUPABASE_URL:-}")", "supabaseAnonKey": "$(escape "${SUPABASE_ANON_KEY:-}")", "authRequired": ${auth_required}};
+window.COMPRATECH_CONFIG = {"apiBaseUrl": "$(escape "${API_BASE_URL:-}")", "supabaseUrl": "$(escape "${SUPABASE_URL:-}")", "supabaseAnonKey": "$(escape "${SUPABASE_ANON_KEY:-}")", "authRequired": ${auth_required}, "planner": "$(escape "${PLANIFICADOR:-bfs}")", "ttsEnabled": ${tts_enabled}};
 CONFIG

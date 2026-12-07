@@ -9,6 +9,11 @@ class ChatRequest(BaseModel):
     session_id: str = Field(default="default", min_length=1, max_length=100)
 
 
+class TTSRequest(BaseModel):
+    # El servidor recorta a TTS_MAX_CHARS; este limite solo evita cuerpos enormes.
+    text: str = Field(min_length=1, max_length=8000)
+
+
 class ProductCard(BaseModel):
     """Producto recomendado que la interfaz muestra como tarjeta."""
 

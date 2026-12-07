@@ -64,11 +64,42 @@ function productImage(imageUrl, label, className) {
   return frame;
 }
 
-export function renderTrace(agents = [], tools = []) {
-  if (!agents.length && !tools.length) return null;
+const INTENT_LABELS = { buscar: "Buscar y recomendar", comparar: "Comparar" };
+
+// Paso del plan "agente.accion" → chip con el agente en pequeño y la acción legible.
+function planStep(step) {
+  const [agent, action = ""] = step.includes(".") ? step.split(".", 2) : ["", step];
+  if (action === "replanificar") {
+    const chip = el("span", "chip chip-replan", "Replanificó");
+    chip.title = "Un paso falló y el coordinador buscó un plan nuevo";
+    return chip;
+  }
+  const chip = el("span", "chip chip-step");
+  if (agent) chip.append(el("span", "chip-step-agent", agent));
+  chip.append(action.replaceAll("_", " "));
+  return chip;
+}
+
+export function renderTrace(agents = [], tools = [], plan = [], intent = null, planner = "") {
+  if (!agents.length && !tools.length && !plan.length) return null;
   const trace = el("div", "trace");
   trace.setAttribute("aria-label", "Agentes y herramientas que participaron");
 
+  if (intent) {
+    const row = el("div", "trace-row");
+    row.append(el("span", "trace-label", "Intención"));
+    row.append(el("span", "chip chip-intent", INTENT_LABELS[intent] || intent));
+    trace.append(row);
+  }
+  if (plan.length) {
+    const row = el("div", "trace-row");
+    row.append(el("span", "trace-label", planner ? `Plan ${planner.toUpperCase()}` : "Plan"));
+    plan.forEach((step, index) => {
+      if (index) row.append(el("span", "trace-arrow", "→"));
+      row.append(planStep(step));
+    });
+    trace.append(row);
+  }
   if (agents.length) {
     const row = el("div", "trace-row");
     row.append(el("span", "trace-label", "Agentes"));
@@ -203,10 +234,10 @@ export function renderComparison(comparison) {
 }
 
 // Devuelve los bloques extra de una respuesta del asistente (en orden de lectura).
-export function renderAssistantExtras(payload = {}) {
+export function renderAssistantExtras(payload = {}, { planner = "" } = {}) {
   return [
     renderComparison(payload.comparison),
     renderCards(payload.recommendations),
-    renderTrace(payload.agents_used, payload.tools_used),
+    renderTrace(payload.agents_used, payload.tools_used, payload.plan, payload.intent, planner),
   ].filter(Boolean);
 }

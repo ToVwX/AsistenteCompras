@@ -165,15 +165,19 @@ class Coordinador(Agente):
     def _ejecutar_plan(self, estado: EstadoCompartido) -> None:
         hechos = self.hechos_iniciales(estado)
         meta = self.meta(estado)
+        replanificado = False
         for _ in range(MAX_REPLANIFICACIONES + 1):
             resultado = planificar(frozenset(hechos), meta, self.settings.planner_algorithm)
             if resultado.plan is None:
                 estado.avisos.append("No encontre un plan para atender la peticion.")
                 return
-            estado.plan.extend(resultado.nombres)
+            # El plan visible es el que se completa; si hubo que replanificar se marca al inicio
+            # en lugar de concatenar los intentos anteriores.
+            estado.plan = (["coordinador.replanificar"] if replanificado else []) + resultado.nombres
             for accion in resultado.plan:
                 exito = self.agentes[accion.agente](estado, accion.nombre)
                 if not exito and self._ajustar_para_replanificar(estado, accion.nombre, hechos):
+                    replanificado = True
                     break
                 hechos |= accion.efectos
             else:

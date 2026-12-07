@@ -50,6 +50,12 @@ class Settings:
     max_history_messages: int = int(os.getenv("MAX_HISTORY_MESSAGES", "12"))
     planner_algorithm: str = os.getenv("PLANIFICADOR", "bfs").strip().lower()
 
+    # Voz de ElevenLabs. Sin clave, la interfaz usa la voz del navegador.
+    elevenlabs_api_key: str | None = os.getenv("ELEVENLABS_API_KEY") or None
+    elevenlabs_voice_id: str = os.getenv("ELEVENLABS_VOICE_ID", "OTSj1sNdhDt4uHjiInem").strip()
+    elevenlabs_model: str = os.getenv("ELEVENLABS_MODEL", "eleven_flash_v2_5").strip()
+    tts_max_chars: int = int(os.getenv("TTS_MAX_CHARS", "2500"))
+
     # Supabase Auth e historial. Solo se usa la clave publica (anon); nunca la service_role.
     supabase_url: str | None = (os.getenv("SUPABASE_URL") or "").strip().rstrip("/") or None
     supabase_anon_key: str | None = os.getenv("SUPABASE_ANON_KEY") or None
@@ -63,6 +69,10 @@ class Settings:
     @property
     def supabase_enabled(self) -> bool:
         return bool(self.supabase_url and self.supabase_anon_key)
+
+    @property
+    def tts_enabled(self) -> bool:
+        return bool(self.elevenlabs_api_key and self.elevenlabs_voice_id)
 
     def validate(self) -> None:
         if self.provider not in {"mock", "groq"}:

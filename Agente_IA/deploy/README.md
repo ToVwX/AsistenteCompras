@@ -75,6 +75,18 @@ Remove-Item groq_key.txt
 Para cambiar la clave después, repite solo el `versions add`. Cloud Run toma la versión `latest`
 en el siguiente despliegue.
 
+Opcional, voz de ElevenLabs (mismo procedimiento con otro secreto):
+
+```powershell
+gcloud secrets create elevenlabs-api-key --replication-policy=automatic
+notepad elevenlabs_key.txt
+gcloud secrets versions add elevenlabs-api-key --data-file=elevenlabs_key.txt
+Remove-Item elevenlabs_key.txt
+```
+
+Y agrega `-ElevenLabsSecret elevenlabs-api-key` al desplegar. Para subir la interfaz a Hostinger
+en vez de Cloud Run, ver [HOSTINGER.md](HOSTINGER.md).
+
 ### Desplegar
 
 ```powershell
@@ -118,3 +130,7 @@ servicio del API.
 | `CORS_ORIGINS` | api | No | URL de la interfaz |
 | `API_BASE_URL` | web | No | URL pública del API |
 | `MCP_SERVER_URL` | api | No | URL del servidor MCP (Personas A/B) |
+| `ELEVENLABS_API_KEY` | api | **Sí** (Secret Manager) | Voz de ElevenLabs; vacía = voz del navegador |
+| `ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL`, `TTS_MAX_CHARS` | api | No | Voz (`OTSj1sNdhDt4uHjiInem`), modelo y límite de caracteres |
+| `TTS_ENABLED` | web | No | `true` si el API tiene la clave de ElevenLabs |
+| `PLANIFICADOR` | api, web | No | `bfs` o `dfs` |
