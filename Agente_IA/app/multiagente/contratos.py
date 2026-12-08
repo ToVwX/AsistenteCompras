@@ -41,6 +41,13 @@ class BuscarProductosEntrada(BaseModel):
     caracteristicas: list[str] = Field(
         default_factory=list, description="El producto debe tener todas estas caracteristicas."
     )
+    consulta_semantica: str | None = Field(
+        default=None,
+        description=(
+            "Texto libre para ordenar por similitud semantica (RAG) ademas de los filtros "
+            "exactos, por ejemplo la peticion original del usuario."
+        ),
+    )
     limite: int = Field(default=10, ge=1, le=50)
 
 
@@ -91,6 +98,78 @@ class VerificarCompatibilidadSalida(BaseModel):
     motivo: str
 
 
+# --- analizar_peticion (PLN) -------------------------------------------------
+
+class AnalizarPeticionEntrada(BaseModel):
+    texto: str = Field(min_length=1, description="Mensaje del usuario en lenguaje natural.")
+
+
+class AnalizarPeticionSalida(BaseModel):
+    categoria: str | None = None
+    presupuesto_min: float | None = None
+    presupuesto_max: float | None = None
+    presupuesto_estricto: bool = False
+    marcas: list[str] = Field(default_factory=list)
+    conexion: list[str] = Field(default_factory=list)
+    plataforma: str | None = None
+    usos: list[str] = Field(default_factory=list)
+    caracteristicas: list[str] = Field(default_factory=list)
+    caracteristicas_excluidas: list[str] = Field(default_factory=list)
+    productos_mencionados: list[str] = Field(default_factory=list)
+
+
+# --- filtrar_presupuesto -----------------------------------------------------
+
+class FiltrarPresupuestoEntrada(BaseModel):
+    productos: list[Producto]
+    presupuesto_min: float | None = None
+    presupuesto_max: float | None = None
+    estricto: bool = Field(
+        default=False, description="Si es True no se admite el margen de tolerancia."
+    )
+    tolerancia: float = Field(
+        default=1.15, ge=1.0, le=2.0, description="Margen admitido sobre presupuesto_max."
+    )
+
+
+class ProductoDescartado(BaseModel):
+    producto_id: str
+    motivo: str
+
+
+class FiltrarPresupuestoSalida(BaseModel):
+    dentro: list[Producto]
+    con_tolerancia: list[Producto] = Field(
+        default_factory=list, description="Exceden presupuesto_max pero dentro de la tolerancia."
+    )
+    descartados: list[ProductoDescartado] = Field(default_factory=list)
+
+
+# --- comparar_productos ------------------------------------------------------
+
+class CompararProductosEntrada(BaseModel):
+    producto_ids: list[str] = Field(
+        min_length=2, description="Ids de al menos dos productos del catalogo a comparar."
+    )
+
+
+class FilaComparacion(BaseModel):
+    producto_id: str
+    nombre: str
+    precio: float
+    sentimiento: float = Field(description="Promedio de sentimiento de resenas, entre -1 y 1.")
+    etiqueta_sentimiento: str
+    calificacion_promedio: float
+    caracteristicas: list[str] = Field(default_factory=list)
+
+
+class CompararProductosSalida(BaseModel):
+    filas: list[FilaComparacion] = Field(min_length=2)
+    ganador_por_criterio: dict[str, str]
+    ganador_id: str
+    resumen: str
+
+
 # Nombre de la tool -> (modelo de entrada, modelo de salida, descripcion).
 CONTRATO_TOOLS: dict[str, tuple[type[BaseModel], type[BaseModel], str]] = {
     "buscar_productos": (
@@ -112,5 +191,22 @@ CONTRATO_TOOLS: dict[str, tuple[type[BaseModel], type[BaseModel], str]] = {
         VerificarCompatibilidadEntrada,
         VerificarCompatibilidadSalida,
         "Indica si un producto es compatible con la plataforma y conexion del usuario.",
+    ),
+    "analizar_peticion": (
+        AnalizarPeticionEntrada,
+        AnalizarPeticionSalida,
+        "Extrae categoria, presupuesto, marcas, conexion, plataforma, usos y caracteristicas "
+        "de la peticion en lenguaje natural del usuario (PLN con reglas).",
+    ),
+    "filtrar_presupuesto": (
+        FiltrarPresupuestoEntrada,
+        FiltrarPresupuestoSalida,
+        "Separa una lista de productos en los que caben en el presupuesto, los que lo exceden "
+        "dentro de la tolerancia y los descartados, con el motivo de cada descarte.",
+    ),
+    "comparar_productos": (
+        CompararProductosEntrada,
+        CompararProductosSalida,
+        "Compara dos o mas productos por precio, resenas y caracteristicas, y senala un ganador.",
     ),
 }

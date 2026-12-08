@@ -60,6 +60,11 @@ class Settings:
     # URL publica del API que usa la interfaz; vacio significa el mismo origen.
     api_base_url: str = os.getenv("API_BASE_URL", "").strip().rstrip("/")
 
+    # Servidor MCP (Persona B). Vacio = el Coordinador usa el catalogo local
+    # (ServidorToolsLocal) en vez de ClienteMCP.
+    mcp_server_url: str | None = (os.getenv("MCP_SERVER_URL") or "").strip() or None
+    mcp_client_timeout_seconds: float = float(os.getenv("MCP_CLIENT_TIMEOUT_SECONDS", "10"))
+
     @property
     def supabase_enabled(self) -> bool:
         return bool(self.supabase_url and self.supabase_anon_key)

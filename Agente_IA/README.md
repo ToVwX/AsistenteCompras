@@ -39,8 +39,21 @@ Agente_IA/
 |       |-- bayes.py          # Naive Bayes: comparar o buscar
 |       |-- planificador.py   # Espacio de estados, BFS y DFS
 |       |-- contratos.py      # Entrada/salida de las tools MCP (acuerdo A-B)
-|       |-- servidor_local.py # Tools locales mientras llega el servidor MCP
-|       `-- catalogo.json     # Catalogo de ejemplo
+|       |-- herramientas_comunes.py  # Logica de analizar_peticion/filtrar_presupuesto/comparar_productos
+|       |-- servidor_local.py # Tools locales (catalogo.json) para pruebas y respaldo sin red
+|       `-- catalogo.json     # Catalogo de ejemplo (tambien usado por mcp_server/ y los scripts)
+|-- mcp_server/              # Servidor MCP real (Persona B): RAG, PLN, Supabase, cache y log
+|   |-- server.py             # Servidor MCP (streamable-http) con las tools del contrato
+|   |-- herramientas.py       # Implementacion real de cada tool (Supabase o catalogo local)
+|   |-- cliente.py            # Cliente MCP para el Coordinador (con reintentos y respaldo)
+|   |-- embeddings.py         # Embeddings TF-IDF + SVD para la busqueda semantica (RAG)
+|   |-- supabase_repo.py      # Acceso a Supabase con la clave service_role
+|   |-- cache.py / retry.py / logging_tools.py  # Cache, reintentos y log de tools
+|   `-- Dockerfile
+|-- scripts/
+|   |-- cargar_catalogo.py      # Sube app/multiagente/catalogo.json a Supabase
+|   |-- generar_embeddings.py   # Ajusta y sube los embeddings del catalogo
+|   `-- probar_casos_demo.py
 |-- frontend/
 |   |-- index.html          # Interfaz del chat, inicio de sesion e historial
 |   |-- app.js              # Conexion con el API, voz e historial
@@ -50,14 +63,18 @@ Agente_IA/
 |   `-- bot-compratech.png
 |-- docker/                 # Dockerfile del API y de la interfaz (nginx)
 |-- deploy/                 # Cloud Build y script de Cloud Run (ver deploy/README.md)
-|-- supabase/migrations/    # Tablas del historial con RLS
+|-- supabase/migrations/    # Historial (C), catalogo+pgvector y log de tools (B), con RLS
 |-- docs/
 |   |-- entrega-3/contrato_chat.md   # Formato de /chat acordado con A y B
 |   `-- demo/                        # Casos de prueba y guion de la demo
-|-- scripts/probar_casos_demo.py
+|-- scripts/
+|   |-- cargar_catalogo.py
+|   |-- generar_embeddings.py
+|   `-- probar_casos_demo.py
 |-- tests/
 |   |-- test_api.py
-|   `-- test_multiagente.py
+|   |-- test_multiagente.py
+|   `-- test_mcp_tools.py
 |-- docker-compose.yml
 |-- cli.py
 |-- requirements.txt / requirements-dev.txt
@@ -103,14 +120,22 @@ plataforma documentados en ese archivo.
 
 | Tool | Entrada | Salida |
 | --- | --- | --- |
-| `buscar_productos` | `categoria`, `precio_min`, `precio_max`, `marcas[]`, `conexion[]`, `caracteristicas[]`, `limite` | `productos[]`, `total` |
+| `buscar_productos` | `categoria`, `precio_min`, `precio_max`, `marcas[]`, `conexion[]`, `caracteristicas[]`, `consulta_semantica`, `limite` | `productos[]`, `total` |
 | `obtener_producto` | `consulta` (id o nombre del modelo) | `producto` o `null` |
 | `obtener_resenas` | `producto_id` | `producto_id`, `resenas[]` (`texto`, `calificacion` 1-5) |
 | `verificar_compatibilidad` | `producto_id`, `plataforma`, `conexion[]` | `producto_id`, `compatible`, `motivo` |
+| `analizar_peticion` | `texto` | categoria, presupuesto, marcas, conexion, plataforma, usos, caracteristicas... (PLN) |
+| `filtrar_presupuesto` | `productos[]`, `presupuesto_min`, `presupuesto_max`, `estricto`, `tolerancia` | `dentro[]`, `con_tolerancia[]`, `descartados[]` |
+| `comparar_productos` | `producto_ids[]` (2 o mas) | `filas[]`, `ganador_por_criterio`, `ganador_id`, `resumen` |
 
-Mientras el servidor MCP no este listo, `ServidorToolsLocal` implementa esas tools sobre
-`catalogo.json`. Para usar el servidor real basta con pasar al `Coordinador` un objeto con el
-metodo `invocar(nombre, argumentos) -> dict` que llame al servidor MCP.
+`ServidorToolsLocal` (`app/multiagente/servidor_local.py`) implementa las mismas tools sobre
+`catalogo.json`, sin red: es el respaldo que usan Persona A y las pruebas. El servidor MCP
+real vive en [`mcp_server/`](mcp_server/README.md): con `consulta_semantica`, `buscar_productos`
+hace busqueda semantica (RAG, pgvector) sobre el catalogo en Supabase; sin Supabase configurado
+cae al mismo `catalogo.json`. Para que el Coordinador use el servidor real en vez del catalogo
+local basta con definir `MCP_SERVER_URL` (ver `.env.example`): `app/main.py` pasa entonces un
+`ClienteMCP` (con reintentos y respaldo automatico al catalogo local) en vez de
+`ServidorToolsLocal`.
 
 ## Instalacion en Windows PowerShell
 

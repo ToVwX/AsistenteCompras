@@ -32,11 +32,12 @@ services:
       - api
 
   # Servidor MCP de la Persona B. Se activa con:  docker compose --profile mcp up --build
-  # Espera una carpeta mcp_server/ con su propio Dockerfile que escuche en $PORT (8080).
+  # Build context = raiz del repo para reusar app/nlp y app/multiagente/contratos.py.
   mcp:
     profiles: ["mcp"]
     build:
-      context: ./mcp_server
+      context: .
+      dockerfile: mcp_server/Dockerfile
     env_file:
       - path: .env
         required: false
@@ -44,3 +45,5 @@ services:
       PORT: "8080"
     ports:
       - "8020:8080"
+
+  # Con el perfil "mcp" activo, el API habla con el servidor MCP real en vez del catalogo local.

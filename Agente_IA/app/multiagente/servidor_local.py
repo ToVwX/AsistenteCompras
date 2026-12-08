@@ -24,6 +24,9 @@ from app.multiagente.contratos import (
     Resena,
     VerificarCompatibilidadSalida,
 )
+from app.multiagente.herramientas_comunes import analizar_peticion as _analizar_peticion
+from app.multiagente.herramientas_comunes import comparar_productos as _comparar_productos
+from app.multiagente.herramientas_comunes import filtrar_presupuesto as _filtrar_presupuesto
 from app.nlp.extractor import normalizar
 
 
@@ -57,6 +60,9 @@ class ServidorToolsLocal:
             "obtener_producto": self._obtener_producto,
             "obtener_resenas": self._obtener_resenas,
             "verificar_compatibilidad": self._verificar_compatibilidad,
+            "analizar_peticion": self._tool_analizar_peticion,
+            "filtrar_presupuesto": self._tool_filtrar_presupuesto,
+            "comparar_productos": self._tool_comparar_productos,
         }
         self.tools = {
             nombre: StructuredTool.from_function(
@@ -85,6 +91,7 @@ class ServidorToolsLocal:
         marcas: list[str] | None = None,
         conexion: list[str] | None = None,
         caracteristicas: list[str] | None = None,
+        consulta_semantica: str | None = None,
         limite: int = 10,
     ) -> dict:
         encontrados = []
@@ -102,7 +109,20 @@ class ServidorToolsLocal:
             if caracteristicas and not set(caracteristicas) <= set(producto.caracteristicas):
                 continue
             encontrados.append(producto)
-        encontrados.sort(key=lambda p: p.precio)
+        if consulta_semantica:
+            # Este respaldo local no tiene embeddings: aproxima la busqueda semantica con
+            # coincidencia de palabras. El servidor MCP real (mcp_server/) usa RAG con pgvector.
+            tokens = set(re.findall(r"[a-z0-9]+", normalizar(consulta_semantica)))
+            encontrados.sort(
+                key=lambda p: (
+                    -len(tokens & set(re.findall(r"[a-z0-9]+", normalizar(
+                        f"{p.nombre} {p.marca} {' '.join(p.caracteristicas)} {' '.join(p.usos)}"
+                    )))),
+                    p.precio,
+                )
+            )
+        else:
+            encontrados.sort(key=lambda p: p.precio)
         return BuscarProductosSalida(
             productos=encontrados[:limite], total=len(encontrados)
         ).model_dump()
@@ -159,3 +179,25 @@ class ServidorToolsLocal:
         return VerificarCompatibilidadSalida(
             producto_id=producto_id, compatible=compatible, motivo=motivo
         ).model_dump()
+
+    def _tool_analizar_peticion(self, texto: str) -> dict:
+        return _analizar_peticion(texto)
+
+    def _tool_filtrar_presupuesto(
+        self,
+        productos: list[Producto],
+        presupuesto_min: float | None = None,
+        presupuesto_max: float | None = None,
+        estricto: bool = False,
+        tolerancia: float = 1.15,
+    ) -> dict:
+        return _filtrar_presupuesto(productos, presupuesto_min, presupuesto_max, estricto, tolerancia)
+
+    def _tool_comparar_productos(self, producto_ids: list[str]) -> dict:
+        productos = [self._productos[pid] for pid in producto_ids if pid in self._productos]
+        if len(productos) < 2:
+            raise ValueError("Se necesitan al menos dos productos validos del catalogo para comparar.")
+        resenas = {
+            pid: [r.model_dump() for r in self._resenas.get(pid, [])] for pid in producto_ids
+        }
+        return _comparar_productos(productos, resenas)

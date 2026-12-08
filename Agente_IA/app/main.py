@@ -26,9 +26,18 @@ from app.supabase_client import AuthUser, SupabaseClient, SupabaseError
 
 logger = logging.getLogger(__name__)
 
+def _servidor_tools():
+    """Servidor MCP real si MCP_SERVER_URL esta configurado; si no, None (catalogo local)."""
+    if not settings.mcp_server_url:
+        return None
+    from mcp_server.cliente import ClienteMCP
+
+    return ClienteMCP(url=settings.mcp_server_url, timeout=settings.mcp_client_timeout_seconds)
+
+
 settings.validate()
 memory = ConversationMemory(max_messages=settings.max_history_messages)
-agent = Coordinador(settings=settings, memory=memory)
+agent = Coordinador(settings=settings, memory=memory, servidor=_servidor_tools())
 supabase = SupabaseClient(settings) if settings.supabase_enabled else None
 frontend_dir = Path(__file__).resolve().parents[1] / "frontend"
 

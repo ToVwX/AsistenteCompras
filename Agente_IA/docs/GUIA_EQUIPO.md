@@ -187,11 +187,18 @@ Las imágenes deben ser `https` y accesibles sin sesión; si fallan, la tarjeta 
 
 ### Servidor MCP
 
-- Creen la carpeta `mcp_server/` con su propio `Dockerfile` que escuche en `$PORT` (8080).
-- `docker-compose.yml` ya tiene el servicio `mcp`: se levanta con
-  `docker compose --profile mcp up --build` y el API recibe `MCP_SERVER_URL=http://mcp:8080/mcp`.
-- Para Cloud Run, agreguen un paso en `deploy/cloudbuild.yaml` y un `gcloud run deploy compratech-mcp`
-  en `deploy/desplegar_cloudrun.ps1` (los pasos están en [deploy/README.md](../deploy/README.md)).
+Ya existe en [`mcp_server/`](../mcp_server/README.md), con su `Dockerfile` (`$PORT`, ruta
+`/mcp`) y las tools del contrato (`buscar_productos` con RAG/pgvector, `analizar_peticion`,
+`filtrar_presupuesto`, `comparar_productos`, `obtener_producto`, `obtener_resenas`,
+`verificar_compatibilidad`). Sin Supabase configurado usa `catalogo.json` como respaldo, asi
+que corre igual sin configuracion adicional. Para conectarlo al Coordinador, definan
+`MCP_SERVER_URL` (ver `.env.example`); `app/main.py` ya hace el cambio automaticamente.
+
+- `docker compose --profile mcp up --build` levanta el servicio `mcp` (puerto 8020) y el API
+  recibe `MCP_SERVER_URL=http://mcp:8080/mcp`.
+- Pendiente (no bloquea la demo local): agregar un paso en `deploy/cloudbuild.yaml` y un
+  `gcloud run deploy compratech-mcp` en `deploy/desplegar_cloudrun.ps1` para Cloud Run (los
+  pasos generales están en [deploy/README.md](../deploy/README.md)).
 
 ### Variables de entorno
 
@@ -242,12 +249,13 @@ Cada variable nueva va en **tres lugares**:
 
 ## 7. Checklist de integración
 
-- [ ] **Semana 1:** A, B y C acuerdan el contrato de `/chat` y las entradas/salidas de cada tool.
-- [ ] B: catálogo en Supabase con imágenes y precios reales + script de embeddings.
-- [ ] B: servidor MCP en `mcp_server/` con su Dockerfile.
-- [ ] A: coordinador devolviendo `AgentResult`; cambiar la línea `agent = ...` en `main.py`.
-- [ ] A: el comparador llena `comparison`.
-- [ ] Todos: `python -m pytest -q` en verde; agregar pruebas de sus tools.
+- [x] **Semana 1:** A, B y C acuerdan el contrato de `/chat` y las entradas/salidas de cada tool.
+- [x] B: catálogo en Supabase (migración + script `cargar_catalogo.py`) y script de embeddings
+      (`generar_embeddings.py`, TF-IDF + SVD). Faltan imágenes reales (`imagen_url`) por producto.
+- [x] B: servidor MCP en `mcp_server/` con su Dockerfile.
+- [x] A: coordinador devolviendo `AgentResult`; `app/main.py` ya usa `Coordinador`.
+- [x] A: el comparador llena `comparison`.
+- [x] Todos: `python -m pytest -q` en verde; agregar pruebas de sus tools.
 - [ ] C: ejecutar la migración del historial y configurar Auth en Supabase ([deploy/README.md](../deploy/README.md)).
 - [ ] C: desplegar en Cloud Run y correr `scripts/probar_casos_demo.py --url <api>`.
 - [ ] Todos: ensayar con [docs/demo/guion_demo.md](demo/guion_demo.md).
