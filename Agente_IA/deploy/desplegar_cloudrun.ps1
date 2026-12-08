@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Despliega CompraTech en Google Cloud Run: servicio API (FastAPI + agentes) y servicio web (interfaz).
 
@@ -21,6 +21,11 @@ param(
     [string]$GroqSecret = "groq-api-key",
     [string]$SupabaseUrl = "",
     [string]$SupabaseAnonKey = "",
+    # Opcional: nombre del secreto con la clave de ElevenLabs. Vacio = voz del navegador.
+    [string]$ElevenLabsSecret = "",
+    [string]$ElevenLabsVoiceId = "OTSj1sNdhDt4uHjiInem",
+    # Opcional: dominio(s) extra de la interfaz, por ejemplo Hostinger (separados por coma).
+    [string]$CorsOrigins = "",
     [switch]$AuthRequired
 )
 
@@ -63,6 +68,14 @@ if (-not (Test-Gcloud secrets describe $GroqSecret)) {
 $projectNumber = (& gcloud projects describe $ProjectId --format "value(projectNumber)").Trim()
 $runAccount = "$projectNumber-compute@developer.gserviceaccount.com"
 Invoke-Gcloud secrets add-iam-policy-binding $GroqSecret --member "serviceAccount:$runAccount" --role roles/secretmanager.secretAccessor --quiet | Out-Null
+$apiSecrets = "GROQ_API_KEY=${GroqSecret}:latest"
+if ($ElevenLabsSecret) {
+    if (-not (Test-Gcloud secrets describe $ElevenLabsSecret)) {
+        throw "No existe el secreto '$ElevenLabsSecret' en Secret Manager. Crealo primero (ver deploy/README.md)."
+    }
+    Invoke-Gcloud secrets add-iam-policy-binding $ElevenLabsSecret --member "serviceAccount:$runAccount" --role roles/secretmanager.secretAccessor --quiet | Out-Null
+    $apiSecrets += ",ELEVENLABS_API_KEY=${ElevenLabsSecret}:latest"
+}
 
 Write-Host "==> Construyendo imagenes con Cloud Build"
 Push-Location $root
@@ -76,21 +89,22 @@ $registry = "$Region-docker.pkg.dev/$ProjectId/$Repo"
 $authFlag = if ($AuthRequired) { "true" } else { "false" }
 
 # Se usa ^|^ como separador porque los valores pueden contener comas.
-$apiEnv = "^|^AGENT_PROVIDER=groq|GROQ_MODEL=$GroqModel|SUPABASE_URL=$SupabaseUrl|SUPABASE_ANON_KEY=$SupabaseAnonKey|AUTH_REQUIRED=$authFlag"
+$apiEnv = "^|^AGENT_PROVIDER=groq|GROQ_MODEL=$GroqModel|SUPABASE_URL=$SupabaseUrl|SUPABASE_ANON_KEY=$SupabaseAnonKey|AUTH_REQUIRED=$authFlag|ELEVENLABS_VOICE_ID=$ElevenLabsVoiceId"
+$ttsFlag = if ($ElevenLabsSecret) { "true" } else { "false" }
 
 Write-Host "==> Desplegando API"
 # max-instances=1: la memoria corta del agente vive en RAM. El historial de usuarios
 # con sesion se recupera de Supabase, pero una sola instancia evita respuestas sin contexto.
-Invoke-Gcloud run deploy compratech-api --image "$registry/api:$Tag" --region $Region --allow-unauthenticated --port 8080 --memory 1Gi --max-instances 1 --set-secrets "GROQ_API_KEY=${GroqSecret}:latest" --set-env-vars $apiEnv
+Invoke-Gcloud run deploy compratech-api --image "$registry/api:$Tag" --region $Region --allow-unauthenticated --port 8080 --memory 1Gi --max-instances 1 --set-secrets $apiSecrets --set-env-vars $apiEnv
 $apiUrl = (& gcloud run services describe compratech-api --region $Region --format "value(status.url)").Trim()
 
 Write-Host "==> Desplegando interfaz web"
-$webEnv = "^|^API_BASE_URL=$apiUrl|SUPABASE_URL=$SupabaseUrl|SUPABASE_ANON_KEY=$SupabaseAnonKey|AUTH_REQUIRED=$authFlag"
+$webEnv = "^|^API_BASE_URL=$apiUrl|SUPABASE_URL=$SupabaseUrl|SUPABASE_ANON_KEY=$SupabaseAnonKey|AUTH_REQUIRED=$authFlag|TTS_ENABLED=$ttsFlag"
 Invoke-Gcloud run deploy compratech-web --image "$registry/web:$Tag" --region $Region --allow-unauthenticated --port 8080 --memory 256Mi --set-env-vars $webEnv
 $webUrl = (& gcloud run services describe compratech-web --region $Region --format "value(status.url)").Trim()
 
 Write-Host "==> Permitiendo que la interfaz llame al API (CORS)"
-Invoke-Gcloud run services update compratech-api --region $Region --update-env-vars "CORS_ORIGINS=$webUrl"
+Invoke-Gcloud run services update compratech-api --region $Region --update-env-vars "^|^CORS_ORIGINS=$(@($webUrl) + @($CorsOrigins -split ',' | Where-Object { $_.Trim() } | ForEach-Object { $_.Trim().TrimEnd('/') }) -join ',')"
 
 Write-Host ""
 Write-Host "Listo."

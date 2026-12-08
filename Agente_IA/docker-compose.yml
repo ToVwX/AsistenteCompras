@@ -26,6 +26,9 @@ services:
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
       AUTH_REQUIRED: ${AUTH_REQUIRED:-false}
+      PLANIFICADOR: ${PLANIFICADOR:-bfs}
+      # true solo si .env tiene ELEVENLABS_API_KEY (la interfaz pedira el audio a /tts).
+      TTS_ENABLED: ${TTS_ENABLED:-false}
     ports:
       - "8080:8080"
     depends_on:

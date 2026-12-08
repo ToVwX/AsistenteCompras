@@ -161,6 +161,15 @@ def test_comparar_modelos_desconocidos_replanifica_con_buscador(coordinador: Coo
     assert "No encontre en el catalogo" in resultado.response
 
 
+def test_replanificar_no_repite_el_plan(coordinador: Coordinador) -> None:
+    # No hay audifonos inalambricos compatibles con Xbox en presupuesto: se replanifica.
+    resultado = coordinador.chat("Busco audifonos inalambricos para Xbox, tengo 1500 pesos", "s6")
+    assert resultado.plan[0] == "coordinador.replanificar"
+    pasos = resultado.plan[1:]
+    assert len(pasos) == len(set(pasos))
+    assert pasos[-1] == "recomendador.recomendar"
+
+
 def test_seguimiento_mas_barato_hereda_requisitos(coordinador: Coordinador) -> None:
     coordinador.chat("Busco un teclado mecanico para jugar hasta 2500 pesos", "s4")
     resultado = coordinador.chat("y uno mas barato?", "s4")

@@ -6,5 +6,6 @@ __pycache__/
 .env.*
 !.env.example
 Agente_IA/tmp/
+Agente_IA/dist/
 # Modelo de embeddings generado por scripts/generar_embeddings.py (reproducible, no se versiona).
 Agente_IA/mcp_server/data/*.pkl

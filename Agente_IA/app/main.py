@@ -3,7 +3,7 @@ import logging
 from pathlib import Path
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -20,8 +20,10 @@ from app.schemas import (
     HealthResponse,
     ResetResponse,
     StoredMessage,
+    TTSRequest,
 )
 from app.supabase_client import AuthUser, SupabaseClient, SupabaseError
+from app.tts import ElevenLabsTTS, RateLimitExceeded, TTSError
 
 
 logger = logging.getLogger(__name__)
@@ -39,6 +41,7 @@ settings.validate()
 memory = ConversationMemory(max_messages=settings.max_history_messages)
 agent = Coordinador(settings=settings, memory=memory, servidor=_servidor_tools())
 supabase = SupabaseClient(settings) if settings.supabase_enabled else None
+tts = ElevenLabsTTS(settings) if settings.tts_enabled else None
 frontend_dir = Path(__file__).resolve().parents[1] / "frontend"
 
 app = FastAPI(
@@ -142,6 +145,8 @@ def frontend_config() -> Response:
         "supabaseUrl": settings.supabase_url or "",
         "supabaseAnonKey": settings.supabase_anon_key or "",
         "authRequired": settings.auth_required,
+        "planner": settings.planner_algorithm,
+        "ttsEnabled": settings.tts_enabled,
     }
     return Response(
         content=f"window.COMPRATECH_CONFIG = {json.dumps(config)};\n",
@@ -190,6 +195,28 @@ def chat(request: ChatRequest, user: AuthUser | None = Depends(current_user)) ->
         provider=settings.provider,
         **payload,
     )
+
+
+@app.post("/tts", response_class=Response)
+def text_to_speech(
+    body: TTSRequest, request: Request, user: AuthUser | None = Depends(current_user)
+) -> Response:
+    """Lee una respuesta con la voz de ElevenLabs. La clave nunca sale del servidor."""
+    if tts is None:
+        raise HTTPException(status_code=503, detail="La voz de ElevenLabs no esta configurada.")
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="No hay texto para leer.")
+    client_id = user.id if user else (request.client.host if request.client else "anonimo")
+    try:
+        tts.check_rate_limit(client_id)
+        audio = tts.synthesize(text)
+    except RateLimitExceeded as error:
+        raise HTTPException(status_code=429, detail=str(error)) from error
+    except TTSError as error:
+        logger.warning("ElevenLabs fallo: %s", error)
+        raise HTTPException(status_code=502, detail=str(error)) from error
+    return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.delete("/sessions/{session_id}", response_model=ResetResponse)

@@ -1,0 +1,39 @@
+# Produccion en un VPS (Hostinger KVM u otro):  docker compose -f docker-compose.vps.yml up -d --build
+# - api:   FastAPI + agentes; sirve tambien la interfaz en "/", asi que todo queda en un solo dominio.
+# - caddy: HTTPS automatico con Let's Encrypt para DOMINIO (definido en .env).
+# Las claves se leen de .env en el servidor; nunca se copian a la imagen.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    env_file:
+      - .env
+    environment:
+      PORT: "8080"
+      # Mismo dominio: la interfaz llama al API sin CORS.
+      API_BASE_URL: ""
+    restart: unless-stopped
+    # Sin "ports": el API solo es accesible a traves de Caddy.
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMINIO: ${DOMINIO:?Define DOMINIO en .env, por ejemplo compratech.tudominio.com}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/vps/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

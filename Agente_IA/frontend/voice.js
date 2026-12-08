@@ -70,14 +70,20 @@ export async function preferredSpanishVoice() {
 }
 
 export class VoicePlayer {
-  constructor(onChange = () => {}) {
+  // fetchAudio(texto) -> Promise<Blob>: voz de ElevenLabs servida por el backend (/tts).
+  // Si no se pasa o falla, se usa la voz del navegador.
+  constructor(onChange = () => {}, { fetchAudio = null } = {}) {
     this.onChange = onChange;
-    this.supported = "speechSynthesis" in window;
-    this.state = "idle"; // idle | playing | paused
+    this.fetchAudio = fetchAudio;
+    this.browserVoice = "speechSynthesis" in window;
+    this.supported = this.browserVoice || Boolean(fetchAudio);
+    this.state = "idle"; // idle | loading | playing | paused
     this.owner = null;   // id del mensaje que se está leyendo
     this.chunks = [];
     this.index = 0;
     this.generation = 0; // invalida los eventos de lecturas canceladas
+    this.audio = null;
+    this.audioUrls = new Map(); // owner -> URL del MP3 ya descargado (no gasta créditos otra vez)
   }
 
   #setState(state) {
@@ -89,10 +95,56 @@ export class VoicePlayer {
     if (!this.supported) return false;
     this.stop();
     this.owner = owner;
-    this.chunks = splitIntoChunks(limpiarParaVoz(text));
+    const clean = limpiarParaVoz(text);
+    if (this.fetchAudio && await this.#playAudio(clean, owner)) return true;
+    if (this.owner !== owner) return false; // el usuario detuvo o cambió de mensaje mientras cargaba
+    if (!this.browserVoice) {
+      this.stop();
+      return false;
+    }
+    this.chunks = splitIntoChunks(clean);
     this.index = 0;
     this.voice = await preferredSpanishVoice();
     this.#speakCurrent();
+    return true;
+  }
+
+  async #playAudio(text, owner) {
+    const generation = this.generation;
+    let url = this.audioUrls.get(owner);
+    if (!url) {
+      this.#setState("loading");
+      try {
+        url = URL.createObjectURL(await this.fetchAudio(text));
+        this.audioUrls.set(owner, url);
+      } catch (error) {
+        console.warn("Voz de ElevenLabs no disponible, se usa la del navegador:", error);
+        this.fetchAudio = null; // evita esperar el mismo error en cada mensaje
+        return false;
+      }
+    }
+    if (generation !== this.generation) return true; // cancelado mientras descargaba
+    const audio = new Audio(url);
+    this.audio = audio;
+    audio.onended = () => {
+      if (this.audio !== audio) return;
+      this.audio = null;
+      this.owner = null;
+      this.#setState("idle");
+    };
+    audio.onerror = audio.onended;
+    try {
+      await audio.play();
+    } catch (error) {
+      // El navegador puede bloquear el audio automático hasta que el usuario haga clic.
+      if (this.audio === audio) {
+        this.audio = null;
+        this.owner = null;
+        this.#setState("idle");
+      }
+      return true;
+    }
+    if (this.audio === audio) this.#setState("playing");
     return true;
   }
 
@@ -126,20 +178,33 @@ export class VoicePlayer {
   // Pausar corta la frase actual; al continuar se repite desde el inicio de esa frase.
   pause() {
     if (this.state !== "playing") return;
-    this.generation += 1;
-    window.speechSynthesis.cancel();
+    if (this.audio) {
+      this.audio.pause();
+    } else {
+      this.generation += 1;
+      window.speechSynthesis.cancel();
+    }
     this.#setState("paused");
   }
 
   resume() {
     if (this.state !== "paused") return;
+    if (this.audio) {
+      this.audio.play().then(() => this.#setState("playing")).catch(() => this.stop());
+      return;
+    }
     this.#speakCurrent();
   }
 
   stop() {
     if (!this.supported) return;
     this.generation += 1;
-    window.speechSynthesis.cancel();
+    if (this.audio) {
+      const audio = this.audio;
+      this.audio = null;
+      audio.pause();
+    }
+    if (this.browserVoice) window.speechSynthesis.cancel();
     if (this.state !== "idle") {
       this.#setState("idle");
     }
@@ -148,6 +213,7 @@ export class VoicePlayer {
 
   // Botón principal de cada mensaje: reproducir, pausar o continuar según el estado.
   toggle(text, owner) {
+    if (this.owner === owner && this.state === "loading") return this.stop();
     if (this.owner === owner && this.state === "playing") return this.pause();
     if (this.owner === owner && this.state === "paused") return this.resume();
     return this.play(text, owner);

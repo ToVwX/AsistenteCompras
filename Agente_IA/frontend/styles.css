@@ -364,6 +364,9 @@ button { color: inherit; }
 .voice-bars i:nth-child(4) { animation-delay: .45s; }
 .voice-control[data-state="playing"] .voice-bars { display: inline-flex; }
 @keyframes voice-bar { 0%, 100% { height: 3px; } 50% { height: 12px; } }
+.voice-control[data-state="loading"] .voice-main { color: #7cf0ff; border-color: rgba(124, 240, 255, .4); }
+.voice-control[data-state="loading"] .icon { animation: voice-wait 1s ease-in-out infinite; }
+@keyframes voice-wait { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 
 .typing { display: flex; gap: 5px; align-items: center; height: 22px; }
 .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); animation: typing 1s ease-in-out infinite; }
@@ -599,3 +602,10 @@ button { color: inherit; }
   .bot-image { max-height: 24vh; }
   .bot-status { margin-bottom: 14px; }
 }
+
+/* Plan e intención del coordinador */
+.chip-intent { color: #ffe3a8; border: 1px solid rgba(255, 196, 87, .3); background: rgba(52, 37, 8, .6); }
+.chip-step { gap: 5px; color: #d4f6ec; border: 1px solid rgba(68, 227, 161, .25); background: rgba(10, 44, 36, .6); }
+.chip-step-agent { color: #7fb5a5; font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.chip-replan { color: #ffc6a8; border: 1px dashed rgba(255, 150, 100, .5); background: rgba(60, 28, 12, .6); }
+.trace-label { min-width: 62px; }

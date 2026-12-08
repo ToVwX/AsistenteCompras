@@ -253,3 +253,64 @@ def test_supabase_client_sends_user_token_and_expected_requests() -> None:
     assert rows[1]["payload"] == {"tools_used": ["x"]}
     assert all(call.headers["apikey"] == "anon" for call in calls)
     assert all(call.headers["Authorization"] == "Bearer good" for call in calls[-3:])
+
+
+def test_tts_is_disabled_without_elevenlabs_key(monkeypatch) -> None:
+    import app.main as main
+
+    monkeypatch.setattr(main, "tts", None)
+    response = client.post("/tts", json={"text": "Hola"})
+    assert response.status_code == 503
+    config = client.get("/config.js").text
+    assert '"ttsEnabled"' in config
+    assert "ELEVENLABS" not in config.upper()
+
+
+def test_tts_calls_elevenlabs_with_configured_voice(monkeypatch) -> None:
+    import httpx
+
+    import app.main as main
+    from app.config import Settings
+    from app.tts import ElevenLabsTTS
+
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(200, content=b"ID3-fake-mp3")
+
+    settings = Settings(elevenlabs_api_key="secreta", tts_max_chars=40)
+    assert settings.tts_enabled
+    assert settings.elevenlabs_voice_id == "OTSj1sNdhDt4uHjiInem"
+    tts = ElevenLabsTTS(settings)
+    tts._http = httpx.Client(transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(main, "tts", tts)
+
+    text = "Te recomiendo el mouse ligero. Tiene buen sensor y bateria larga para jugar."
+    response = client.post("/tts", json={"text": text})
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/mpeg"
+    assert response.content == b"ID3-fake-mp3"
+    assert calls[0].url.path == "/v1/text-to-speech/OTSj1sNdhDt4uHjiInem"
+    assert calls[0].headers["xi-api-key"] == "secreta"
+    sent = calls[0].read().decode()
+    assert "Te recomiendo el mouse ligero." in sent and "bateria" not in sent
+
+    # La misma lectura sale de la cache y no gasta creditos otra vez.
+    assert client.post("/tts", json={"text": text}).status_code == 200
+    assert len(calls) == 1
+
+
+def test_tts_reports_elevenlabs_errors(monkeypatch) -> None:
+    import httpx
+
+    import app.main as main
+    from app.config import Settings
+    from app.tts import ElevenLabsTTS
+
+    tts = ElevenLabsTTS(Settings(elevenlabs_api_key="secreta"))
+    tts._http = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(402)))
+    monkeypatch.setattr(main, "tts", tts)
+    response = client.post("/tts", json={"text": "Hola"})
+    assert response.status_code == 502
+    assert "creditos" in response.json()["detail"]

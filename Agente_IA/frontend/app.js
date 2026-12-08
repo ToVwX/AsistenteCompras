@@ -1,8 +1,8 @@
-import { renderAssistantExtras } from "./render.js?v=4";
-import { renderRichText } from "./format.js?v=4";
-import { VoicePlayer } from "./voice.js?v=4";
-import { EXAMPLES } from "./examples.js?v=4";
-import { createAuth } from "./auth.js?v=4";
+import { renderAssistantExtras } from "./render.js?v=5";
+import { renderRichText } from "./format.js?v=5";
+import { VoicePlayer } from "./voice.js?v=5";
+import { EXAMPLES } from "./examples.js?v=5";
+import { createAuth } from "./auth.js?v=5";
 
 const config = window.COMPRATECH_CONFIG || {};
 const apiBase = (config.apiBaseUrl || "").replace(/\/$/, "");
@@ -51,14 +51,28 @@ function setBotState(state) {
 
 // --- Voz -------------------------------------------------------------------
 
-const VOICE_LABELS = { idle: "Escuchar", playing: "Pausar", paused: "Continuar" };
+const VOICE_LABELS = { idle: "Escuchar", loading: "Cargando", playing: "Pausar", paused: "Continuar" };
+
+// Con ElevenLabs configurado en el servidor, el audio llega de /tts; si falla, voz del navegador.
+async function fetchVoiceAudio(text) {
+  const headers = { "Content-Type": "application/json" };
+  const token = await auth.getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(`${apiBase}/tts`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ text }),
+  });
+  if (!response.ok) throw new Error(`El servidor de voz respondió ${response.status}.`);
+  return response.blob();
+}
 
 const player = new VoicePlayer((state, owner) => {
   document.querySelectorAll(".voice-control").forEach((control) => {
     setVoiceControl(control, control.dataset.owner === owner ? state : "idle");
   });
-  if (!busy) setBotState(state === "playing" ? "speaking" : state);
-});
+  if (!busy) setBotState(state === "playing" || state === "loading" ? "speaking" : state);
+}, { fetchAudio: config.ttsEnabled ? fetchVoiceAudio : null });
 
 function svgIcon(paths) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -183,7 +197,7 @@ function appendMessage(role, text, payload = null, { example = false } = {}) {
   } else {
     bubble.append(renderRichText(text));
     if (payload) {
-      bubble.append(...renderAssistantExtras(payload));
+      bubble.append(...renderAssistantExtras(payload, { planner: config.planner }));
       if (payload.recommendations?.length || payload.comparison) {
         article.classList.add("message-wide");
       }
