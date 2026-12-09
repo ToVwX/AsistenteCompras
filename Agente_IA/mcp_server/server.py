@@ -27,7 +27,7 @@ mcp = FastMCP(
     "CompraTech MCP",
     instructions=(
         "Tools de catalogo de perifericos para el sistema multiagente CompraTech: "
-        "busqueda semantica (RAG) y por filtros, PLN, presupuesto, resenas, compatibilidad "
+        "busqueda semantica (RAG) y por filtros, busqueda en internet, PLN, presupuesto, resenas, compatibilidad "
         "y comparacion de productos."
     ),
     host="0.0.0.0",
@@ -50,6 +50,7 @@ def buscar_productos(
     caracteristicas: list[str] | None = None,
     consulta_semantica: str | None = None,
     limite: int = 10,
+    solo_con_url: bool = False,
 ) -> dict:
     salida = herramientas.buscar_productos(
         categoria=categoria,
@@ -60,8 +61,35 @@ def buscar_productos(
         caracteristicas=caracteristicas,
         consulta_semantica=consulta_semantica,
         limite=limite,
+        solo_con_url=solo_con_url,
     )
     return _validar_salida("buscar_productos", salida)
+
+
+@mcp.tool(description=CONTRATO_TOOLS["buscar_en_internet"][2])
+def buscar_en_internet(
+    categoria: str,
+    precio_min: float | None = None,
+    precio_max: float | None = None,
+    marcas: list[str] | None = None,
+    conexion: list[str] | None = None,
+    caracteristicas: list[str] | None = None,
+    plataforma: str | None = None,
+    usos: list[str] | None = None,
+    limite: int = 3,
+) -> dict:
+    salida = herramientas.buscar_en_internet(
+        categoria=categoria,
+        precio_min=precio_min,
+        precio_max=precio_max,
+        marcas=marcas,
+        conexion=conexion,
+        caracteristicas=caracteristicas,
+        plataforma=plataforma,
+        usos=usos,
+        limite=limite,
+    )
+    return _validar_salida("buscar_en_internet", salida)
 
 
 @mcp.tool(description=CONTRATO_TOOLS["obtener_producto"][2])

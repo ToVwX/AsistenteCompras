@@ -27,6 +27,11 @@ class MCPSettings:
     supabase_url: str | None = (os.getenv("SUPABASE_URL") or "").strip().rstrip("/") or None
     supabase_service_role_key: str | None = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or None
 
+    # Busqueda en internet (Google Shopping Mexico via Serper.dev) cuando el catalogo no tiene
+    # suficientes productos reales. Sin la clave, la tool buscar_en_internet no hace nada.
+    serper_api_key: str | None = (os.getenv("SERPER_API_KEY") or "").strip() or None
+    web_search_timeout_seconds: float = float(os.getenv("WEB_SEARCH_TIMEOUT_SECONDS", "6"))
+
     # RAG / embeddings.
     embedding_dim: int = int(os.getenv("MCP_EMBEDDING_DIM", "64"))
     rag_top_k: int = int(os.getenv("MCP_RAG_TOP_K", "10"))

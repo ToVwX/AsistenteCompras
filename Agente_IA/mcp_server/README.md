@@ -2,7 +2,7 @@
 
 Servidor [MCP](https://modelcontextprotocol.io/) real (protocolo `streamable-http`, paquete
 `mcp`) con las tools de `app/multiagente/contratos.py`: catalogo, busqueda semantica (RAG),
-PLN, presupuesto, resenas, compatibilidad y comparacion de productos.
+PLN, presupuesto, resenas, compatibilidad, comparacion de productos y busqueda en internet.
 
 ## Como corre
 
@@ -12,6 +12,24 @@ PLN, presupuesto, resenas, compatibilidad y comparacion de productos.
 - **Sin Supabase**: cada tool cae a `app/multiagente/catalogo.json` (el mismo catalogo que usa
   `ServidorToolsLocal`), con una busqueda semantica equivalente calculada en memoria. El chat
   nunca se queda sin respuesta por falta de Supabase.
+
+## Busqueda en internet (`buscar_en_internet`)
+
+El agente buscador consulta primero la base con `buscar_productos(solo_con_url=True)`. Si hay
+al menos 3 productos reales (con `url` de tienda y precio de los ultimos 7 dias) usa esos y no
+sale a internet. Si faltan, llama a `buscar_en_internet`, que:
+
+1. Arma la consulta con los requisitos (categoria, caracteristicas, conexion, uso, plataforma,
+   marca) y busca en Google Shopping Mexico via [Serper.dev](https://serper.dev)
+   (`SERPER_API_KEY` en `.env`).
+2. Toma precio, enlace e imagen tal cual del resultado; deduce categoria, conexion,
+   caracteristicas y usos del titulo con las reglas del PLN (sin LLM, para no inventar datos).
+   Descarta accesorios, usados, otras categorias y resultados sin precio o sin enlace.
+3. Aplica presupuesto, marca y conexion, y elige los 3 mejores modelos distintos.
+4. Los guarda en `productos_perifericos` (con embedding) para que la siguiente peticion
+   parecida los tome de la base. `updated_at` marca cuando se consulto el precio.
+
+Sin `SERPER_API_KEY` la tool no hace nada y se muestran los productos de ejemplo.
 
 ## Probar en local
 

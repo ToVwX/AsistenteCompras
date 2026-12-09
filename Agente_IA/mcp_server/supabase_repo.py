@@ -85,6 +85,7 @@ class RepositorioSupabase:
         conexion: list[str] | None = None,
         caracteristicas: list[str] | None = None,
         limite: int = 10,
+        solo_con_url: bool = False,
     ) -> list[dict[str, Any]]:
         params: list[tuple[str, str]] = [
             ("select", "id,nombre,marca,categoria,precio,conexion,plataformas,caracteristicas,usos,moneda,imagen_url,url,updated_at"),
@@ -103,6 +104,8 @@ class RepositorioSupabase:
             params.append(("conexion", f"cs.{{{conector}}}"))
         for caracteristica in caracteristicas or []:
             params.append(("caracteristicas", f"cs.{{{caracteristica}}}"))
+        if solo_con_url:
+            params.append(("url", "not.is.null"))
         return self._request("GET", "/rest/v1/productos_perifericos", params=params).json()
 
     def buscar_semantico(

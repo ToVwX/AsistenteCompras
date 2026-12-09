@@ -17,7 +17,7 @@ from app.multiagente.herramientas_comunes import analizar_peticion as _analizar_
 from app.multiagente.herramientas_comunes import comparar_productos as _comparar_productos_pura
 from app.multiagente.herramientas_comunes import filtrar_presupuesto as _filtrar_presupuesto_pura
 from app.nlp.extractor import normalizar
-from mcp_server import catalogo_local
+from mcp_server import busqueda_web, catalogo_local
 from mcp_server.cache import con_cache, limitar_tokens
 from mcp_server.config import mcp_settings
 from mcp_server.embeddings import modelo_para_catalogo, texto_producto
@@ -33,6 +33,10 @@ CONEXIONES_EQUIVALENTES = {
     "cable": {"cable", "usb", "3.5mm"},
 }
 CONSOLAS = {"xbox", "playstation"}
+
+# Productos traidos de internet en este proceso. Si Supabase no esta configurado o falla al
+# guardarlos, verificar_compatibilidad y obtener_producto los encuentran aqui.
+_productos_web: dict[str, dict[str, Any]] = {}
 
 
 def _repositorio() -> RepositorioSupabase | None:
@@ -112,8 +116,11 @@ def _respaldo_buscar_productos(
     consulta_semantica: str | None = None,
     limite: int = 10,
     session_id: str | None = None,
+    solo_con_url: bool = False,
 ) -> dict[str, Any]:
     catalogo = list(catalogo_local.productos_y_resenas()[0].values())
+    if solo_con_url:
+        catalogo = [p for p in catalogo if p.get("url")]
     if consulta_semantica:
         productos = _ordenar_por_similitud(
             _filtrar_localmente(catalogo, categoria, precio_min, precio_max, marcas, conexion, caracteristicas) or catalogo,
@@ -139,14 +146,16 @@ def buscar_productos(
     consulta_semantica: str | None = None,
     limite: int = 10,
     session_id: str | None = None,
+    solo_con_url: bool = False,
 ) -> dict[str, Any]:
     """Busca productos del catalogo. Con `consulta_semantica` ordena por similitud (RAG);
-    sin ella, aplica los filtros exactos (categoria, precio, marca, conexion, caracteristicas)."""
+    sin ella, aplica los filtros exactos (categoria, precio, marca, conexion, caracteristicas).
+    Con `solo_con_url` devuelve solo productos reales (con enlace a la tienda)."""
     inicio = time.monotonic()
     entrada = {
         "categoria": categoria, "precio_min": precio_min, "precio_max": precio_max,
         "marcas": marcas or [], "conexion": conexion or [], "caracteristicas": caracteristicas or [],
-        "consulta_semantica": consulta_semantica, "limite": limite,
+        "consulta_semantica": consulta_semantica, "limite": limite, "solo_con_url": solo_con_url,
     }
     try:
         repo = _repositorio()
@@ -154,14 +163,18 @@ def buscar_productos(
             modelo = _modelo_para_supabase(repo)
             vector = modelo.vectorizar_uno(consulta_semantica)
             productos = repo.buscar_semantico(vector, limite, categoria, precio_min, precio_max)
+            if solo_con_url:
+                productos = [p for p in productos if p.get("url")]
             razon = "busqueda semantica (pgvector) en Supabase"
         elif repo is not None:
             productos = repo.buscar_productos(
-                categoria, precio_min, precio_max, marcas, conexion, caracteristicas, limite
+                categoria, precio_min, precio_max, marcas, conexion, caracteristicas, limite, solo_con_url
             )
             razon = "filtros exactos en Supabase"
         else:
             catalogo = list(catalogo_local.productos_y_resenas()[0].values())
+            if solo_con_url:
+                catalogo = [p for p in catalogo if p.get("url")]
             if consulta_semantica:
                 candidatos = _filtrar_localmente(
                     catalogo, categoria, precio_min, precio_max, marcas, conexion, caracteristicas
@@ -193,6 +206,90 @@ def _modelo_para_supabase(repo: RepositorioSupabase):
     )
     productos = repo.todos_los_productos()
     return modelo_para_catalogo(productos)
+
+
+# --- buscar_en_internet --------------------------------------------------------
+
+def _respaldo_buscar_en_internet(_error: Exception, *args: Any, **kwargs: Any) -> dict[str, Any]:
+    return {"productos": [], "total": 0, "aviso": "No se pudo consultar internet en este momento."}
+
+
+def _guardar_productos_web(productos: list[dict[str, Any]]) -> None:
+    """Guarda en Supabase los productos traidos de internet (con su embedding, si se puede),
+    para que la siguiente busqueda igual los tome de la base sin volver a internet."""
+    for producto in productos:
+        _productos_web[producto["id"]] = producto
+    repo = _repositorio()
+    if repo is None or not productos:
+        return
+    filas = [dict(p) for p in productos]
+    try:
+        modelo = _modelo_para_supabase(repo)
+        for fila, vector in zip(filas, modelo.vectorizar([texto_producto(p) for p in filas])):
+            fila["embedding"] = vector.tolist()
+    except Exception as error:  # noqa: BLE001 - sin embedding igual sirven los filtros exactos
+        logger.warning("No se pudo calcular el embedding de los productos de internet: %s", error)
+        for fila in filas:
+            fila.pop("embedding", None)
+    try:
+        repo.upsert_productos(filas)
+    except RepositorioSupabaseError as error:
+        logger.warning("No se pudieron guardar en Supabase los productos de internet: %s", error)
+
+
+@con_cache()
+@con_reintentos(intentos=0, respaldo=_respaldo_buscar_en_internet)
+def buscar_en_internet(
+    categoria: str,
+    precio_min: float | None = None,
+    precio_max: float | None = None,
+    marcas: list[str] | None = None,
+    conexion: list[str] | None = None,
+    caracteristicas: list[str] | None = None,
+    plataforma: str | None = None,
+    usos: list[str] | None = None,
+    limite: int = 3,
+    session_id: str | None = None,
+) -> dict[str, Any]:
+    """Busca en Google Shopping Mexico, se queda con los `limite` mejores modelos que cumplen
+    categoria, precio, marca y conexion, y los guarda en el catalogo con su enlace e imagen."""
+    inicio = time.monotonic()
+    entrada = {
+        "categoria": categoria, "precio_min": precio_min, "precio_max": precio_max,
+        "marcas": marcas or [], "conexion": conexion or [], "caracteristicas": caracteristicas or [],
+        "plataforma": plataforma, "usos": usos or [], "limite": limite,
+    }
+    if not mcp_settings.serper_api_key:
+        salida = {"productos": [], "total": 0, "aviso": None}
+        _registrar("buscar_en_internet", entrada, salida, "sin SERPER_API_KEY: no se busca en internet",
+                   True, inicio, session_id)
+        return salida
+    try:
+        consulta = busqueda_web.construir_consulta(categoria, marcas, conexion, caracteristicas, plataforma, usos)
+        resultados = busqueda_web.buscar_serper(
+            consulta, mcp_settings.serper_api_key, mcp_settings.web_search_timeout_seconds
+        )
+        candidatos = [
+            producto for posicion, resultado in enumerate(resultados)
+            if (producto := busqueda_web.a_producto(resultado, categoria, posicion)) is not None
+        ]
+        candidatos = _filtrar_localmente(candidatos, categoria, precio_min, precio_max, marcas, conexion)
+        elegidos = [
+            busqueda_web.sin_campos_internos(p)
+            for p in busqueda_web.ordenar_y_elegir(candidatos, caracteristicas, usos, limite)
+        ]
+        _guardar_productos_web(elegidos)
+        salida = {
+            "productos": elegidos,
+            "total": len(elegidos),
+            "aviso": None if elegidos else "No encontre en internet productos que cumplan lo que pides.",
+        }
+    except Exception as error:
+        _registrar("buscar_en_internet", entrada, {"error": str(error)}, "fallo", False, inicio, session_id)
+        raise
+    _registrar("buscar_en_internet", entrada, {"consulta": consulta, **salida},
+               f"Google Shopping Mexico (Serper): {len(resultados)} resultados", True, inicio, session_id)
+    return salida
 
 
 # --- obtener_producto --------------------------------------------------------
@@ -227,14 +324,17 @@ def obtener_producto(consulta: str, session_id: str | None = None) -> dict[str, 
     try:
         repo = _repositorio()
         if repo is not None:
-            producto = repo.obtener_producto_por_id(consulta)
+            producto = repo.obtener_producto_por_id(consulta) or _productos_web.get(consulta)
             if producto is None:
                 producto = buscar_producto_por_nombre(repo.todos_los_productos(), consulta)
             razon = "busqueda en Supabase"
         else:
             catalogo = list(catalogo_local.productos_y_resenas()[0].values())
             productos_por_id = {p["id"]: p for p in catalogo}
-            producto = productos_por_id.get(consulta) or buscar_producto_por_nombre(catalogo, consulta)
+            producto = (
+                productos_por_id.get(consulta) or _productos_web.get(consulta)
+                or buscar_producto_por_nombre(catalogo, consulta)
+            )
             razon = "busqueda en el catalogo local (respaldo sin Supabase)"
         salida = {"producto": producto}
     except Exception as error:
@@ -286,7 +386,8 @@ def _respaldo_verificar_compatibilidad(
     conexion: list[str] | None = None, session_id: str | None = None,
 ) -> dict[str, Any]:
     catalogo = catalogo_local.productos_y_resenas()[0]
-    return _evaluar_compatibilidad(catalogo.get(producto_id), producto_id, plataforma, conexion)
+    producto = catalogo.get(producto_id) or _productos_web.get(producto_id)
+    return _evaluar_compatibilidad(producto, producto_id, plataforma, conexion)
 
 
 def _evaluar_compatibilidad(
@@ -327,10 +428,10 @@ def verificar_compatibilidad(
     try:
         repo = _repositorio()
         if repo is not None:
-            producto = repo.obtener_producto_por_id(producto_id)
+            producto = repo.obtener_producto_por_id(producto_id) or _productos_web.get(producto_id)
             razon = "ficha de Supabase"
         else:
-            producto = catalogo_local.productos_y_resenas()[0].get(producto_id)
+            producto = catalogo_local.productos_y_resenas()[0].get(producto_id) or _productos_web.get(producto_id)
             razon = "ficha del catalogo local (respaldo sin Supabase)"
         salida = _evaluar_compatibilidad(producto, producto_id, plataforma, conexion)
     except Exception as error:
