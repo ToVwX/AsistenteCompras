@@ -17,6 +17,7 @@ from langchain_core.tools import StructuredTool
 
 from app.multiagente.contratos import (
     CONTRATO_TOOLS,
+    BuscarEnInternetSalida,
     BuscarProductosSalida,
     ObtenerProductoSalida,
     ObtenerResenasSalida,
@@ -57,6 +58,7 @@ class ServidorToolsLocal:
         }
         implementaciones = {
             "buscar_productos": self._buscar_productos,
+            "buscar_en_internet": self._buscar_en_internet,
             "obtener_producto": self._obtener_producto,
             "obtener_resenas": self._obtener_resenas,
             "verificar_compatibilidad": self._verificar_compatibilidad,
@@ -93,9 +95,12 @@ class ServidorToolsLocal:
         caracteristicas: list[str] | None = None,
         consulta_semantica: str | None = None,
         limite: int = 10,
+        solo_con_url: bool = False,
     ) -> dict:
         encontrados = []
         for producto in self._productos.values():
+            if solo_con_url and not producto.url:
+                continue
             if categoria and producto.categoria != categoria:
                 continue
             if precio_min is not None and producto.precio < precio_min:
@@ -126,6 +131,10 @@ class ServidorToolsLocal:
         return BuscarProductosSalida(
             productos=encontrados[:limite], total=len(encontrados)
         ).model_dump()
+
+    def _buscar_en_internet(self, categoria: str, **_requisitos: Any) -> dict:
+        # Sin servidor MCP no hay busqueda en internet: el catalogo de ejemplo es todo lo que hay.
+        return BuscarEnInternetSalida(productos=[], total=0).model_dump()
 
     def _obtener_producto(self, consulta: str) -> dict:
         if consulta in self._productos:

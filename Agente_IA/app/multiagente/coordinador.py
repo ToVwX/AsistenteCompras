@@ -209,6 +209,8 @@ class Coordinador(Agente):
         for producto in estado.productos:
             salida = estado.llamar_tool(self.nombre, "obtener_resenas", {"producto_id": producto["id"]})
             resenas = salida["resenas"]
+            if not resenas:
+                continue  # Sin resenas (p. ej. productos traidos de internet) no hay sentimiento que mostrar.
             sentimiento = sentimiento_promedio([r["texto"] for r in resenas])
             estado.resenas[producto["id"]] = {
                 "resenas": resenas,
@@ -259,8 +261,11 @@ TIPOS_INTERFAZ = {"bocinas": "bocina"}
 
 
 def _caracteristicas_visibles(producto: dict) -> list[str]:
-    conexion = ", ".join(producto["conexion"])
-    return [NOMBRES_CARACTERISTICAS.get(c, c) for c in producto["caracteristicas"]] + [conexion]
+    visibles = [NOMBRES_CARACTERISTICAS.get(c, c) for c in producto["caracteristicas"]]
+    # Los productos traidos de internet pueden no indicar la conexion en el titulo.
+    if producto["conexion"]:
+        visibles.append(", ".join(producto["conexion"]))
+    return visibles
 
 
 def _es_ejemplo(producto: dict) -> bool:
@@ -324,7 +329,7 @@ def vista_comparacion(estado: EstadoCompartido) -> ComparisonView | None:
                 "Precio": _precio(fila["precio"]),
                 "Resenas": f"{fila['sentimiento']:+.2f}",
                 "Calificacion": f"{fila['calificacion']}/5",
-                "Conexion": ", ".join(fila["producto"]["conexion"]),
+                "Conexion": ", ".join(fila["producto"]["conexion"]) or "—",
                 "Caracteristicas": ", ".join(
                     NOMBRES_CARACTERISTICAS.get(c, c) for c in fila["producto"]["caracteristicas"]
                 ) or "—",
