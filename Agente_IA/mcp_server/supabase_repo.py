@@ -87,7 +87,7 @@ class RepositorioSupabase:
         limite: int = 10,
     ) -> list[dict[str, Any]]:
         params: list[tuple[str, str]] = [
-            ("select", "id,nombre,marca,categoria,precio,conexion,plataformas,caracteristicas,usos"),
+            ("select", "id,nombre,marca,categoria,precio,conexion,plataformas,caracteristicas,usos,moneda,imagen_url,url,updated_at"),
             ("limit", str(limite)),
             ("order", "precio.asc"),
         ]
