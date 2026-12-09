@@ -7,7 +7,7 @@ import pytest
 from app.config import Settings
 from app.memory import ConversationMemory
 from app.multiagente.bayes import ClasificadorBayes
-from app.multiagente.coordinador import Coordinador
+from app.multiagente.coordinador import Coordinador, _es_ejemplo, _fecha_precio
 from app.multiagente.planificador import bfs, dfs
 from app.multiagente.servidor_local import ServidorToolsLocal
 from app.nlp import analizar_sentimiento, extraer_requisitos
@@ -181,3 +181,22 @@ def test_saludo_se_delega_al_agente_conversacional(coordinador: Coordinador) -> 
     resultado = coordinador.chat("hola", "s5")
     assert resultado.plan == []
     assert "CompraTech" in resultado.response
+
+
+# --- Datos reales vs. ejemplo ---------------------------------------------------
+
+def test_producto_de_supabase_con_url_es_real() -> None:
+    producto = {"updated_at": "2026-12-09T15:30:00+00:00", "url": "https://tienda.example/p/1"}
+    assert _es_ejemplo(producto) is False
+    assert _fecha_precio(producto) == "09/12/2026"
+
+
+def test_producto_de_supabase_sin_url_sigue_como_ejemplo() -> None:
+    producto = {"updated_at": "2026-12-09T15:30:00+00:00", "url": None}
+    assert _es_ejemplo(producto) is True
+
+
+def test_producto_sin_updated_at_es_ejemplo_y_sin_fecha() -> None:
+    producto = {"url": "https://tienda.example/p/1"}
+    assert _es_ejemplo(producto) is True
+    assert _fecha_precio(producto) is None
