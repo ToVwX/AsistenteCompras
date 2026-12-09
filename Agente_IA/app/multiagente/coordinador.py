@@ -263,6 +263,23 @@ def _caracteristicas_visibles(producto: dict) -> list[str]:
     return [NOMBRES_CARACTERISTICAS.get(c, c) for c in producto["caracteristicas"]] + [conexion]
 
 
+def _es_ejemplo(producto: dict) -> bool:
+    """Real = viene de Supabase (trae `updated_at`) y tiene enlace a la tienda (`url`).
+
+    El catalogo local nunca es real. Un producto cargado a Supabase sigue marcado como
+    ejemplo hasta que alguien le pone el enlace de la tienda donde se verifico el precio.
+    """
+    return not (producto.get("updated_at") and producto.get("url"))
+
+
+def _fecha_precio(producto: dict) -> str | None:
+    fecha = producto.get("updated_at")
+    if not fecha:
+        return None
+    anio, mes, dia = str(fecha)[:10].split("-")
+    return f"{dia}/{mes}/{anio}"
+
+
 def tarjetas(estado: EstadoCompartido) -> list[ProductCard]:
     """Recomendaciones en el formato de tarjeta de docs/entrega-3/contrato_chat.md."""
     recomendados = estado.resultados.get("recomendacion", {}).get("recomendados", [])
@@ -276,12 +293,16 @@ def tarjetas(estado: EstadoCompartido) -> list[ProductCard]:
             nombre=item["producto"]["nombre"],
             marca=item["producto"]["marca"],
             tipo=TIPOS_INTERFAZ.get(item["producto"]["categoria"], item["producto"]["categoria"]),
+            imagen_url=item["producto"].get("imagen_url"),
             precio=item["producto"]["precio"],
+            moneda=item["producto"].get("moneda") or "MXN",
+            fecha_precio=_fecha_precio(item["producto"]),
+            url=item["producto"].get("url"),
             motivo=" ".join(item["razones"][:2]) or "Cumple con lo que pediste.",
             caracteristicas=_caracteristicas_visibles(item["producto"]),
             puntuacion=round(min(1.0, max(0.0, item["puntaje"] / maximo)), 2),
             sentimiento=estado.resenas.get(item["producto"]["id"], {}).get("etiqueta"),
-            es_ejemplo=True,  # Catalogo de ejemplo hasta conectar el servidor MCP.
+            es_ejemplo=_es_ejemplo(item["producto"]),
         )
         for item in recomendados
     ]
@@ -296,7 +317,9 @@ def vista_comparacion(estado: EstadoCompartido) -> ComparisonView | None:
         ComparisonProduct(
             id=fila["producto"]["id"],
             nombre=fila["producto"]["nombre"],
+            imagen_url=fila["producto"].get("imagen_url"),
             precio=fila["precio"],
+            moneda=fila["producto"].get("moneda") or "MXN",
             valores={
                 "Precio": _precio(fila["precio"]),
                 "Resenas": f"{fila['sentimiento']:+.2f}",
@@ -315,7 +338,7 @@ def vista_comparacion(estado: EstadoCompartido) -> ComparisonView | None:
         productos=productos,
         ganador_id=comparacion["ganador"]["id"],
         resumen=f"Conviene {comparacion['ganador']['nombre']}. Mejor por criterio: {ganadores}.",
-        es_ejemplo=True,
+        es_ejemplo=any(_es_ejemplo(fila["producto"]) for fila in comparacion["filas"]),
     )
 
 

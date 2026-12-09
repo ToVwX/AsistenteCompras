@@ -26,6 +26,13 @@ class Producto(BaseModel):
     plataformas: list[str]
     caracteristicas: list[str]
     usos: list[str]
+    # Solo los traen los productos reales de Supabase; el catalogo de ejemplo los deja vacios.
+    moneda: str = "MXN"
+    imagen_url: str | None = None
+    url: str | None = None
+    updated_at: str | None = Field(
+        default=None, description="Ultima actualizacion del precio (Supabase). Vacio = producto de ejemplo."
+    )
 
 
 # --- buscar_productos -------------------------------------------------------
